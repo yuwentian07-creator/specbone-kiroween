@@ -241,6 +241,19 @@
     eq(l.status, 'ok'); eq(l.state.coins, 15); ok(l.state.plots[2] !== null); eq(l.state.updatedAt, T0 + 5 * SEC);
   });
 
+  test('回拨启动：load→settle→save 后存档 updatedAt 不倒退', () => {
+    const be = C.memoryBackend(); const st = C.createSaveStore(be);
+    st.save(C.plant(C.initialState(T0), 1, T0).state, T0);
+    for (const back of [5 * SEC, 3 * 3600 * SEC]) {
+      const now = T0 - back;
+      const l = st.load(now);
+      const s = C.settle(l.state, now).state;
+      eq(s.updatedAt, T0);
+      st.save(s, now);
+      ok(JSON.parse(be.getItem('pixelpatch:save')).updatedAt >= T0, '存档 updatedAt 倒退');
+    }
+  });
+
   test('损坏恢复：备份坏档到 pixelpatch:save.corrupt、初始状态重开、明示 corrupt', () => {
     for (const raw of ['{坏', '', 'null', '[]', '{"version":2,"coins":1,"plots":[],"updatedAt":1}', '{"version":1,"coins":"x","plots":[],"updatedAt":1}',
       JSON.stringify({ version: 1, coins: 5, plots: new Array(16).fill(null) }), JSON.stringify({ version: 1, coins: -1, plots: new Array(16).fill(null), updatedAt: 1 })]) {

@@ -116,7 +116,7 @@
 
   function createSaveStore(backend) {
     function save(state, now) {
-      const next = { ...state, version: VERSION, updatedAt: isNum(now) ? now : state.updatedAt };
+      const next = { ...state, version: VERSION, updatedAt: isNum(now) ? Math.max(now, state.updatedAt) : state.updatedAt };
       try {
         backend.setItem(SAVE_KEY, JSON.stringify(next));
         return { ok: true, state: next };
