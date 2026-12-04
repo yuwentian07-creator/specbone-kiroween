@@ -1,6 +1,6 @@
 # Tasks — echo-transcription
 
-> 状态：草稿（待 Kiro 施工轮确认）
+> 状态：已施工完成
 
 - [x] 1. 录音时并行识别：interim 显示、定稿落库
   - 对应：需求 1 / 验收 1.1、1.3

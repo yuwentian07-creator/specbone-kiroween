@@ -1,0 +1,46 @@
+/* 设计语言（tech.md）：纸感底色＋墨色文字＋一处朱砂点缀；标题衬线、正文无衬线；大圆角。
+ * PixelPatch 气质：像素田园。全局唯一朱砂：成熟作物（萝卜）与「可收」的提示。 */
+:root {
+  --paper: #f3ecd9;
+  --card: #fffdf7;
+  --ink: #23211d;
+  --ink-soft: #6b665c;
+  --line: #cfc6b2;
+  --soil: #b79a6b;
+  --soil-dark: #a08357;
+  --cinnabar: #c8402a;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--sans); }
+.static-msg { margin: 2rem; padding: 1rem; border: 2px solid var(--ink); border-radius: 18px; background: var(--card); }
+.sheet { max-width: 520px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+h1 { font-family: var(--serif); font-size: 2rem; margin: 0; letter-spacing: .08em; }
+.sub { margin: .2rem 0 1rem; color: var(--ink-soft); }
+.coins { margin: 0 0 1rem; font-size: 1.1rem; }
+.coins strong { font-family: var(--serif); font-size: 1.5rem; }
+
+.notice { margin: 0 0 .8rem; padding: .7rem 1rem; border: 2px solid var(--ink); border-radius: 18px; background: var(--card); }
+.notice.warn { border-style: dashed; }
+.summary { margin: 0 0 .8rem; padding: .6rem 1rem; border-radius: 18px; background: var(--card); border: 1px dashed var(--ink); }
+.msg { min-height: 1.6em; margin: 0 0 .8rem; color: var(--ink); }
+.msg.bad { font-weight: 700; }
+
+.field {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  padding: 12px; border-radius: 24px; background: var(--card); border: 2px solid var(--ink);
+}
+.plot {
+  position: relative; aspect-ratio: 1; padding: 0; border: 2px solid var(--soil-dark); border-radius: 14px;
+  background: var(--soil); cursor: pointer; overflow: hidden; font: inherit; color: var(--ink);
+}
+.plot:hover { border-color: var(--ink); }
+.plot:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.plot svg { display: block; width: 100%; height: 100%; shape-rendering: crispEdges; image-rendering: pixelated; }
+.plot .tag {
+  position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: .7rem; line-height: 1;
+  color: var(--ink); pointer-events: none;
+}
+.plot.ready { border-color: var(--cinnabar); border-width: 3px; }
+.legend { margin: 1rem 0 0; color: var(--ink-soft); font-size: .9rem; }

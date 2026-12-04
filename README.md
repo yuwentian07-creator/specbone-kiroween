@@ -27,7 +27,7 @@
 | 应用 | 是什么 | 入口 | 它的 spec |
 |---|---|---|---|
 | 回声备忘 EchoMemo（已施工） | 语音复盘工具：录音 → 转写 → 每日复盘页。浏览器里录音（5 分钟自动停），录音时并行语音识别，不支持时降级手动补录；睡前一键整理成「今日三件事＋明日一件事」，可编辑、按日翻页。数据只存本地（IndexedDB / localStorage），零后端。 | `apps/echo-memo/index.html` | echo-recording / echo-transcription / echo-review |
-| 像素农场 PixelPatch | 挂机种田小游戏：播种/生长/收获＋离线收益 | `apps/pixel-patch/` | patch-loop / patch-offline / patch-save |
+| 像素农场 PixelPatch（已施工） | 挂机种田小游戏：4×4 像素田地，播种 → 幼苗/成长/成熟 → 收获换金币；关掉页面再回来，作物按存档时间戳与当前时间的差继续长好（不自动收获，回来自己收），回来时一行小结提示「离开的 N 小时里，M 块萝卜熟了」。系统时间回拨按 0 结算，存档损坏会备份旧档并明示重开。数据只存本地 localStorage，零后端。 | `apps/pixel-patch/index.html` | patch-loop / patch-offline / patch-save |
 
 两个应用共用骨架的设计语言（纸感＋墨色），但零代码共享——共享即说明骨架规范有漏。
 

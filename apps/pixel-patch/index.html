@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>像素农场 PixelPatch</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<noscript><p class="static-msg">像素农场需要启用 JavaScript 才能运行。请在浏览器设置里开启后刷新页面。</p></noscript>
+
+<main class="sheet">
+  <header class="masthead">
+    <h1>像素农场</h1>
+    <p class="sub">种下去，走开，回来收。</p>
+    <p class="coins" aria-live="polite">金币 <strong id="coins">0</strong></p>
+  </header>
+
+  <div id="notice" class="notice" role="alert" hidden></div>
+  <div id="storage" class="notice warn" role="alert" hidden></div>
+  <p id="summary" class="summary" role="status" hidden></p>
+  <p id="msg" class="msg" role="status" aria-live="polite">点空地播种（5 金币），成熟后点作物收获（卖 12 金币）。</p>
+
+  <section id="field" class="field" aria-label="4×4 田地"></section>
+
+  <p class="legend">幼苗 → 成长 → 成熟 · 关掉页面也会继续长，回来自己收。</p>
+</main>
+<script src="pixel-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
