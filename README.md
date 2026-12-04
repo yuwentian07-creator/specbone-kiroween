@@ -11,7 +11,7 @@
 
 - **steering 三件套**（`.kiro/steering/`）：product（边界与纪律）、tech（技术契约）、structure（目录与证据规范）——每条规则都必须可检查，不写空话。
 - **spec 模板**（`.kiro/specs/_template/`）：requirements → design → tasks 三件套，功能先有 spec 才许施工。
-- **hooks 守门**（`.kiro/hooks/`）：spec 一改就跑对应应用的测试；提交前自动查 `/.kiro` 证据完整性。
+- **hooks 守门**（`.kiro/hooks/`）：spec 一改就跑对应应用的测试；提交前手动触发 `/.kiro` 证据完整性自检。
 - **PBT 规范**：每个应用至少一条核心 property 落成可跑的测试（见各应用 spec 的 design）。
 
 ## 怎么用（fork → 长出你的应用）
