@@ -1,16 +1,16 @@
-/* EchoMemo 核心逻辑：纯逻辑 + 存储层。无 DOM 依赖，浏览器与 Node 均可加载（测试用）。
- * 对应 spec：echo-recording（存储层/状态机）、echo-transcription（转写关联）、echo-review（复盘模板）。
+/* EchoMemo core logic: pure logic + storage layer. No DOM dependency; loads in browser and Node (for tests).
+ * Specs: echo-recording (storage layer / state machine), echo-transcription (transcript linking), echo-review (review template).
  */
 (function (root) {
   'use strict';
 
   const PREFIX = 'echomemo:';
-  const MAX_RECORD_MS = 5 * 60 * 1000; // echo-recording 验收 1.4
-  const SLOTS = 3; // 今日三件事
-  const ITEM_MAX = 60; // 要点行最大字数（超长文本截断）
+  const MAX_RECORD_MS = 5 * 60 * 1000; // echo-recording acceptance 1.4
+  const SLOTS = 3; // today's three things
+  const ITEM_MAX = 60; // max chars per item line (longer text is clipped)
   const DB_NAME = 'echomemo';
 
-  /* ---------- 日期与文本工具 ---------- */
+  /* ---------- date & text helpers ---------- */
 
   const pad = (n) => String(n).padStart(2, '0');
   function dateKey(ts) {
@@ -24,7 +24,7 @@
     return chars.length > max ? chars.slice(0, max).join('') + '…' : s;
   }
 
-  // 条目首句：按句末标点/换行切，空白文本返回 ''；整段只有标点时退回整段。
+  // An entry's first sentence: split on sentence-ending punctuation/newlines; blank text returns ''; if the whole text is punctuation, fall back to the whole text.
   function firstSentence(text) {
     const t = String(text == null ? '' : text).trim();
     if (!t) return '';
@@ -32,12 +32,12 @@
     return clip((m || t).replace(/\s+/g, ' '), ITEM_MAX);
   }
 
-  /* ---------- 复盘模板（echo-review） ---------- */
+  /* ---------- review template (echo-review) ---------- */
 
-  const PLACEHOLDER = (n) => '（待补：第 ' + n + ' 件）';
-  const TOMORROW_EMPTY = '（待定：从当日条目里选一件，或手动填写）';
+  const PLACEHOLDER = (n) => '(To fill in: item ' + n + ')';
+  const TOMORROW_EMPTY = "(Undecided: pick one from today's entries, or write your own)";
 
-  // 把任意输入收敛成条目：{text, createdAt, star}；空白文本的条目丢弃
+  // Normalize arbitrary input into entries {text, createdAt, star}; entries with blank text are dropped
   function validEntries(entries) {
     if (!Array.isArray(entries)) return [];
     const out = [];
@@ -62,8 +62,8 @@
     }
     const count = list.length;
     let note = '';
-    if (count === 0) note = '今日还没有记录，先录一段或写一条文字备忘吧';
-    else if (count < SLOTS) note = '今日只记了 ' + count + ' 件';
+    if (count === 0) note = 'Nothing recorded yet today — record a memo or write a text note first';
+    else if (count < SLOTS) note = 'Only ' + count + ' so far today';
     return {
       date: String(date == null ? '' : date),
       items, tomorrow, count, note,
@@ -72,7 +72,7 @@
     };
   }
 
-  // 任何来源（localStorage 损坏、用户编辑）的复盘记录都收敛回固定结构
+  // Any review record, whatever its source (corrupt localStorage, user edits), is normalized back to the fixed shape
   function normalizeReview(r) {
     const src = r && typeof r === 'object' ? r : {};
     const one = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -85,26 +85,26 @@
       items,
       tomorrow: clip(one(src.tomorrow), 400),
       count,
-      note: count === 0 ? '今日还没有记录，先录一段或写一条文字备忘吧'
-        : count < SLOTS ? '今日只记了 ' + count + ' 件' : '',
+      note: count === 0 ? 'Nothing recorded yet today — record a memo or write a text note first'
+        : count < SLOTS ? 'Only ' + count + ' so far today' : '',
       editedByUser: !!src.editedByUser,
       updatedAt: Number.isFinite(src.updatedAt) ? src.updatedAt : null,
     };
   }
 
-  // 文本版复盘，行位置固定：
-  // 0 标题 / 1「今日三件事」/ 2-4 三行编号 / [可选 note 行] /「明日一件事」/ 明日内容
+  // Plain-text review, fixed line positions:
+  // 0 title / 1 "Today's three things" / 2-4 three numbered lines / [optional note line] / "Tomorrow's one thing" / tomorrow content
   function renderReviewText(review) {
     const r = normalizeReview(review);
-    const lines = ['【复盘 ' + r.date + '】', '今日三件事'];
+    const lines = ['[Review · ' + r.date + ']', "Today's three things"];
     r.items.forEach((s, k) => lines.push((k + 1) + '. ' + s));
-    if (r.note) lines.push('（' + r.note + '）');
-    lines.push('明日一件事');
+    if (r.note) lines.push('(' + r.note + ')');
+    lines.push("Tomorrow's one thing");
     lines.push('► ' + (r.tomorrow || TOMORROW_EMPTY));
     return lines.join('\n');
   }
 
-  /* ---------- 复盘存储（localStorage，key = echomemo:review:<date>） ---------- */
+  /* ---------- review storage (localStorage, key = echomemo:review:<date>) ---------- */
 
   function createReviewStore(kv, now) {
     const clock = now || Date.now;
@@ -117,7 +117,7 @@
         if (raw == null) return null;
         try { return normalizeReview(JSON.parse(raw)); } catch (e) { return null; }
       },
-      // 写入失败（配额等）直接抛出，由调用方提示并保留内存中的当前页
+      // Write failures (quota etc.) throw; the caller shows a notice and keeps the current page in memory
       save(review) {
         const r = normalizeReview(review);
         r.updatedAt = clock();
@@ -127,9 +127,9 @@
     };
   }
 
-  /* ---------- 录音状态机（echo-recording 任务 1） ---------- */
+  /* ---------- recording state machine (echo-recording task 1) ---------- */
 
-  // 状态：idle 待机 / recording 录音中 / saved 已保存
+  // States: idle / recording / saved
   function recorderNext(state, event, elapsedMs) {
     if (state === 'idle' || state === 'saved') {
       if (event === 'start') return { state: 'recording', reason: null };
@@ -139,10 +139,10 @@
       if (event === 'tick' && elapsedMs >= MAX_RECORD_MS) return { state: 'saved', reason: 'limit' };
       if (event === 'fail') return { state: 'idle', reason: 'fail' };
     }
-    return { state, reason: null }; // 非法/无效事件：保持原状态
+    return { state, reason: null }; // illegal/no-op event: keep current state
   }
 
-  /* ---------- 存储后端：内存（测试/降级）与 IndexedDB ---------- */
+  /* ---------- storage backends: memory (tests/fallback) and IndexedDB ---------- */
 
   const KEYPATH = { recordings: 'id', transcripts: 'recordingId' };
 
@@ -168,7 +168,7 @@
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
-      req.onblocked = () => reject(new Error('IndexedDB 被其他页面占用'));
+      req.onblocked = () => reject(new Error('IndexedDB is blocked by another page'));
     }));
     const run = async (store, mode, fn) => {
       const db = await open();
@@ -177,7 +177,7 @@
         const rq = fn(t.objectStore(store));
         t.oncomplete = () => resolve(rq ? rq.result : undefined);
         t.onerror = () => reject(t.error || (rq && rq.error));
-        t.onabort = () => reject(t.error || new Error('IndexedDB 事务中止'));
+        t.onabort = () => reject(t.error || new Error('IndexedDB transaction aborted'));
       });
     };
     return {
@@ -194,12 +194,12 @@
   function explainStorageError(e) {
     const name = e && e.name;
     if (name === 'QuotaExceededError' || (e && e.code === 22)) {
-      return { kind: 'quota', message: '本地存储空间不足，没能保存。请先删除一些旧录音释放空间，然后重试。' };
+      return { kind: 'quota', message: 'Local storage is full, so this could not be saved. Delete some old recordings to free up space, then try again.' };
     }
-    return { kind: 'other', message: '本地存储出错（' + ((e && (e.message || e.name)) || '未知错误') + '）。刷新页面后重试；已有数据不会因此丢失。' };
+    return { kind: 'other', message: 'Local storage error (' + ((e && (e.message || e.name)) || 'unknown error') + '). Reload the page and try again; your existing data is safe.' };
   }
 
-  /* ---------- 存储层：录音 + 转写（echo-recording / echo-transcription） ---------- */
+  /* ---------- storage layer: recordings + transcripts (echo-recording / echo-transcription) ---------- */
 
   function createStorage(backend, opts) {
     const o = opts || {};
@@ -208,7 +208,7 @@
     const genId = o.genId || (() => PREFIX + 'rec:' + now() + '-' + (seq++) + '-' + Math.random().toString(36).slice(2, 8));
     const urlFor = o.urlFor || ((blob) => URL.createObjectURL(blob));
 
-    // —— 录音 ——
+    // —— recordings ——
     async function saveRecording(blob, meta) {
       const m = meta || {};
       const rec = {
@@ -229,7 +229,7 @@
         .filter((r) => date == null || dateKey(r.createdAt) === date)
         .sort((a, b) => a.createdAt - b.createdAt);
     }
-    // 删除录音并联动删除其转写（echo-recording 验收 2.2）
+    // Delete a recording and its transcript with it (echo-recording acceptance 2.2)
     async function deleteRecording(id) {
       const existed = !!(await backend.get('recordings', id));
       await backend.del('transcripts', id);
@@ -241,10 +241,10 @@
       return r && r.blob ? urlFor(r.blob) : null;
     }
 
-    // —— 转写（只经 recordingId/transcriptId 关联；至多一条） ——
+    // —— transcripts (linked only via recordingId/transcriptId; at most one) ——
     async function saveTranscript(recordingId, data) {
       const rec = await backend.get('recordings', recordingId);
-      if (!rec) throw new Error('找不到对应的录音，无法保存文本');
+      if (!rec) throw new Error('Could not find the matching recording, so the text was not saved');
       const prev = await backend.get('transcripts', recordingId);
       const d = data || {};
       const t = {
@@ -264,7 +264,7 @@
     }
     const getTranscript = (recordingId) => backend.get('transcripts', recordingId);
 
-    // 某日全部条目（录音/文字备忘 + 其文本），复盘读取的永远是最新文本
+    // All entries for a day (recordings/text memos + their text); the review always reads the latest text
     async function listEntries(date) {
       const recs = await listRecordings(date);
       const out = [];

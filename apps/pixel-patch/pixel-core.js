@@ -1,6 +1,6 @@
-/* PixelPatch 纯逻辑核心：无 DOM、无内部时钟，时间一律由调用方以参数传入。
- * 浏览器里挂 globalThis.PixelCore，Node 里 require。
- * 对应 spec：patch-loop（播种/收获）、patch-offline（settle）、patch-save（存档）。 */
+/* PixelPatch pure-logic core: no DOM, no internal clock — time is always passed in by the caller.
+ * Exposed as globalThis.PixelCore in the browser, require() in Node.
+ * Specs: patch-loop (plant/harvest), patch-offline (settle), patch-save (saves). */
 (function (root) {
   'use strict';
 
@@ -10,10 +10,10 @@
   const VERSION = 1;
   const PLOT_COUNT = 16;
   const START_COINS = 20;
-  const MAX_OFFLINE_MS = 365 * 24 * 3600 * 1000; // 极长离线上限钳制
-  const CROPS = { radish: { name: '萝卜', seedCost: 5, sellPrice: 12, growMs: 60 * 1000 } };
+  const MAX_OFFLINE_MS = 365 * 24 * 3600 * 1000; // clamp for very long offline spans
+  const CROPS = { radish: { name: 'radish', seedCost: 5, sellPrice: 12, growMs: 60 * 1000 } };
   const DEFAULT_CROP = 'radish';
-  // 阶段：0 幼苗、1 成长、2 成熟；进度 < 40% 为幼苗
+  // Stages: 0 sprout, 1 growing, 2 ripe; progress < 40% is a sprout
   const STAGE_GROWING_AT = 0.4;
 
   const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -22,7 +22,7 @@
     return { version: VERSION, coins: START_COINS, plots: new Array(PLOT_COUNT).fill(null), updatedAt: isNum(now) ? now : 0 };
   }
 
-  /* 单格相对时刻 t 应处的阶段（只看时间戳，不看定时器）。t 早于种下时刻按幼苗。 */
+  /* The stage one plot should be at time t (timestamps only, never timers). t before planting counts as a sprout. */
   function stageAt(plot, t) {
     if (t >= plot.maturesAt) return 2;
     const span = plot.maturesAt - plot.plantedAt;
@@ -31,33 +31,33 @@
     return p >= STAGE_GROWING_AT ? 1 : 0;
   }
 
-  /* 校验第三段：关键字段类型。返回 null 表示合法，否则返回原因字符串。 */
+  /* Validation stage 3: key field types. Returns null when valid, otherwise a reason string. */
   function validateShape(s) {
-    if (!s || typeof s !== 'object' || Array.isArray(s)) return '存档不是对象';
-    if (!(Number.isInteger(s.coins) && s.coins >= 0 && Number.isSafeInteger(s.coins))) return 'coins 非法';
-    if (!isNum(s.updatedAt)) return 'updatedAt 非法';
-    if (!Array.isArray(s.plots) || s.plots.length !== PLOT_COUNT) return 'plots 非法';
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return 'save is not an object';
+    if (!(Number.isInteger(s.coins) && s.coins >= 0 && Number.isSafeInteger(s.coins))) return 'invalid coins';
+    if (!isNum(s.updatedAt)) return 'invalid updatedAt';
+    if (!Array.isArray(s.plots) || s.plots.length !== PLOT_COUNT) return 'invalid plots';
     for (const p of s.plots) {
       if (p === null) continue;
-      if (!p || typeof p !== 'object' || !CROPS[p.cropId]) return '地块 cropId 非法';
-      if (!isNum(p.plantedAt) || !isNum(p.maturesAt) || p.maturesAt < p.plantedAt) return '地块时间戳非法';
-      if (!(p.stage === 0 || p.stage === 1 || p.stage === 2)) return '地块 stage 非法';
+      if (!p || typeof p !== 'object' || !CROPS[p.cropId]) return 'invalid plot cropId';
+      if (!isNum(p.plantedAt) || !isNum(p.maturesAt) || p.maturesAt < p.plantedAt) return 'invalid plot timestamps';
+      if (!(p.stage === 0 || p.stage === 1 || p.stage === 2)) return 'invalid plot stage';
     }
     return null;
   }
 
-  /* ---------- patch-offline：settle ----------
-   * 纯函数。离线时长 = now − updatedAt，回拨/非法按 0，超过 365 天钳到 365 天。
-   * 只推进 stage（取 max，永不回退），不动金币。幂等：返回的 updatedAt 为有效时刻。 */
+  /* ---------- patch-offline: settle ----------
+   * Pure function. Offline span = now - updatedAt; clock skew/invalid counts as 0; spans over 365 days clamp to 365 days.
+   * Only advances stage (max, never backwards); never touches coins. Idempotent: the returned updatedAt is an effective time. */
   function settle(state, now) {
     if (validateShape(state) !== null) {
-      if (typeof console !== 'undefined') console.warn('[pixelpatch] settle：状态非法，按新存档处理');
+      if (typeof console !== 'undefined') console.warn('[pixelpatch] settle: invalid state, treating as a fresh save');
       return { state: initialState(now), newlyMature: 0, elapsedMs: 0, reset: true };
     }
     let elapsed = isNum(now) ? now - state.updatedAt : 0;
     if (!(elapsed > 0)) elapsed = 0;
-    // 钳制只作用于「计入的离线时长」；超出上限的部分直接丢弃，但 updatedAt 仍推进到 now，
-    // 否则第二次 settle 会再按 365 天推进一次（幂等性 property 抓到的真问题）。
+    // The clamp applies only to the credited offline span; the excess is discarded, but updatedAt still advances to now —
+    // otherwise a second settle would credit another 365 days (a real bug the idempotence property caught).
     const credited = Math.min(elapsed, MAX_OFFLINE_MS);
     const eff = state.updatedAt + credited;
     const nextUpdatedAt = state.updatedAt + elapsed;
@@ -71,7 +71,7 @@
     return { state: { version: state.version, coins: state.coins, plots, updatedAt: nextUpdatedAt }, newlyMature, elapsedMs: credited, reset: false };
   }
 
-  /* ---------- patch-loop：播种 / 收获（纯函数，先 settle 到 now） ---------- */
+  /* ---------- patch-loop: plant / harvest (pure functions; settle to now first) ---------- */
   function plant(state, index, now) {
     const s = settle(state, now).state;
     if (!Number.isInteger(index) || index < 0 || index >= PLOT_COUNT) return { ok: false, reason: 'bad-index', state: s };
@@ -95,20 +95,20 @@
     return { ok: true, reason: 'harvested', gain, state: { ...s, coins: s.coins + gain, plots } };
   }
 
-  /* ---------- patch-save：存档读写 ----------
-   * backend 形如 localStorage：getItem / setItem / removeItem（可抛异常）。 */
+  /* ---------- patch-save: save/load ----------
+   * backend is localStorage-shaped: getItem / setItem / removeItem (may throw). */
   function explainStorageError(e) {
     const name = e && e.name;
-    if (name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED') return '本设备存储空间已满，无法保存进度。游戏可继续玩，但关闭页面后进度会丢失。';
-    return '本设备无法保存进度（可能是隐私模式或浏览器禁用了本地存储）。游戏可继续玩，但关闭页面后进度会丢失。';
+    if (name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED') return 'Storage on this device is full, so progress cannot be saved. You can keep playing, but progress will be lost when you close the page.';
+    return 'Progress cannot be saved on this device (private mode, or local storage is disabled). You can keep playing, but progress will be lost when you close the page.';
   }
 
-  /* 三段校验：JSON 可解析 → version 匹配 → 关键字段类型。返回 {state} 或 {error}。 */
+  /* Three-stage validation: JSON parses -> version matches -> key field types. Returns {state} or {error}. */
   function parseSave(raw) {
     let obj;
-    try { obj = JSON.parse(raw); } catch (e) { return { error: 'JSON 解析失败' }; }
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { error: '存档不是对象' };
-    if (obj.version !== VERSION) return { error: 'version 不匹配' };
+    try { obj = JSON.parse(raw); } catch (e) { return { error: 'JSON parse failed' }; }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { error: 'save is not an object' };
+    if (obj.version !== VERSION) return { error: 'version mismatch' };
     const bad = validateShape(obj);
     if (bad) return { error: bad };
     return { state: obj };
@@ -124,7 +124,7 @@
         return { ok: false, state: next, message: explainStorageError(e) };
       }
     }
-    /* load 永不抛异常。status：'ok' | 'new'（无存档，已写首份）| 'corrupt'（已备份并重开）。 */
+    /* load never throws. status: 'ok' | 'new' (no save yet, first save written) | 'corrupt' (backed up, restarted fresh). */
     function load(now) {
       let raw = null;
       try { raw = backend.getItem(SAVE_KEY); }
@@ -133,7 +133,7 @@
         const r = save(initialState(now), now);
         return { status: 'new', state: r.state, storageMessage: r.ok ? null : r.message };
       }
-      const parsed = typeof raw === 'string' ? parseSave(raw) : { error: '存档不是字符串' };
+      const parsed = typeof raw === 'string' ? parseSave(raw) : { error: 'save is not a string' };
       if (parsed.state) return { status: 'ok', state: parsed.state, storageMessage: null };
       let backedUp = true;
       try { backend.setItem(CORRUPT_KEY, String(raw)); } catch (e) { backedUp = false; }
@@ -156,20 +156,21 @@
     };
   }
 
-  /* ---------- 展示辅助 ---------- */
+  /* ---------- display helpers ---------- */
   function formatDuration(ms) {
     const s = Math.floor(ms / 1000);
-    if (s < 60) return s + ' 秒';
+    if (s < 60) return s + (s === 1 ? ' second' : ' seconds');
     const m = Math.floor(s / 60);
-    if (m < 60) return m + ' 分钟';
+    if (m < 60) return m + (m === 1 ? ' minute' : ' minutes');
     const h = Math.floor(m / 60);
-    if (h < 48) return h + ' 小时';
-    return Math.floor(h / 24) + ' 天';
+    if (h < 48) return h + (h === 1 ? ' hour' : ' hours');
+    const d = Math.floor(h / 24); return d + (d === 1 ? ' day' : ' days');
   }
-  /* 仅有新成熟时返回一行小结，否则返回 null（不打扰）。 */
+  /* Returns a one-line summary only when something newly ripened; otherwise null (stay quiet). */
   function offlineSummary(result) {
     if (!result || !(result.newlyMature > 0)) return null;
-    return '离开的 ' + formatDuration(result.elapsedMs) + '里，' + result.newlyMature + ' 块' + CROPS[DEFAULT_CROP].name + '熟了';
+    const cropName = result.newlyMature === 1 ? CROPS[DEFAULT_CROP].name : CROPS[DEFAULT_CROP].name + 'es';
+    return 'While you were away for ' + formatDuration(result.elapsedMs) + ', ' + result.newlyMature + ' ' + cropName + ' ripened.';
   }
 
   const api = {

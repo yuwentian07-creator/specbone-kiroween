@@ -1,11 +1,11 @@
-/* EchoMemo · 手账气质。纸感底色＋墨色文字＋一处朱砂点缀（仅录音按钮的红点）。 */
+/* EchoMemo — a journal feel: paper-toned background, ink text, one cinnabar accent (the record button dot). */
 :root {
   --paper: #f6f1e7;
   --card: #fffdf7;
   --ink: #23211d;
   --ink-soft: #6b665c;
   --line: #cfc6b2;
-  --cinnabar: #c8402a; /* 全局唯一朱砂：录音按钮 */
+  --cinnabar: #c8402a; /* the one cinnabar accent: the record button */
   --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
   --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
 }
@@ -75,7 +75,7 @@ textarea, input[type=text] {
 .meta { color: var(--ink-soft); font-size: .85rem; }
 .empty { color: var(--ink-soft); font-family: var(--serif); text-align: center; padding: 1rem 0; }
 
-/* 复盘页：横线稿纸 */
+/* review page: ruled notebook paper */
 .page { background-image: repeating-linear-gradient(transparent 0, transparent 2.1rem, rgba(35,33,29,.08) 2.1rem, rgba(35,33,29,.08) calc(2.1rem + 1px)); background-color: var(--card); }
 .rv-title { font-family: var(--serif); font-size: 1.1rem; margin: 0 0 .8rem; }
 .rv-sec { font-family: var(--serif); font-weight: 700; margin: 1.3rem 0 .4rem; padding-bottom: .1rem; border-bottom: 2px solid var(--ink); display: inline-block; }

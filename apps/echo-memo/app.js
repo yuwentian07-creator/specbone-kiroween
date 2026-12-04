@@ -1,11 +1,11 @@
-/* EchoMemo 界面层：录音/转写/复盘的 DOM 与浏览器 API 接线。核心逻辑在 echo-core.js。 */
+/* EchoMemo UI layer: DOM and browser-API wiring for recording/transcription/review. Core logic lives in echo-core.js. */
 (function () {
   'use strict';
   const C = window.EchoCore;
   const $ = (id) => document.getElementById(id);
-  const PENDING_KEY = C.PREFIX + 'pending'; // 录音中已定稿的识别文本（离开页面时不丢）
+  const PENDING_KEY = C.PREFIX + 'pending'; // finalized recognized text during recording (survives leaving the page)
 
-  /* ---------- 小工具 ---------- */
+  /* ---------- small helpers ---------- */
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -14,7 +14,7 @@
       else if (v === true) el.setAttribute(k, '');
       else if (v !== false && v != null) el.setAttribute(k, v);
     }
-    kids.flat().forEach((c) => { if (c != null) el.append(c); }); // append 字符串即文本节点，不解析 HTML
+    kids.flat().forEach((c) => { if (c != null) el.append(c); }); // appending a string creates a text node — no HTML parsing
     return el;
   }
   const p2 = (n) => String(n).padStart(2, '0');
@@ -27,28 +27,28 @@
     return C.dateKey(new Date(y, m - 1, d + delta).getTime());
   }
 
-  /* ---------- 提示条：每条失败都带明确文案与恢复动作 ---------- */
+  /* ---------- notice bar: every failure carries a clear message and a recovery action ---------- */
   function showNotice(message, actions) {
     const box = $('notice');
     box.replaceChildren(
       h('p', {}, message),
       h('div', { class: 'actions' },
         (actions || []).map((a) => h('button', { type: 'button', class: 'solid', onclick: () => { clearNotice(); a.run(); } }, a.label)),
-        h('button', { type: 'button', class: 'ghost', onclick: clearNotice }, '知道了'))
+        h('button', { type: 'button', class: 'ghost', onclick: clearNotice }, 'Got it'))
     );
     box.hidden = false;
   }
   function clearNotice() { const b = $('notice'); b.hidden = true; b.replaceChildren(); }
   function showStorageError(e, retry) {
-    showNotice(C.explainStorageError(e).message, retry ? [{ label: '重试', run: retry }] : []);
+    showNotice(C.explainStorageError(e).message, retry ? [{ label: 'Retry', run: retry }] : []);
   }
 
-  /* ---------- 全局状态 ---------- */
+  /* ---------- global state ---------- */
   const S = {
     date: today(),
     storage: null,
     reviews: C.createReviewStore(window.localStorage),
-    review: null, // 当前复盘页（内存中，保存失败时不丢）
+    review: null, // current review page (kept in memory if saving fails)
     reviewSaved: true,
     recState: 'idle',
     sess: null,
@@ -58,30 +58,30 @@
     confirmRegen: false,
   };
 
-  /* ================= 录音（echo-recording） ================= */
+  /* ================= recording (echo-recording) ================= */
 
   function setRecUI() {
     const rec = S.recState === 'recording';
     $('recBtn').setAttribute('aria-pressed', String(rec));
-    $('recLabel').textContent = rec ? '停止并保存' : '开始录音';
+    $('recLabel').textContent = rec ? 'Stop & save' : 'Start recording';
   }
 
   function degrade(kind, detail) {
     const why = {
-      unsupported: '这个浏览器不支持录音（缺少 MediaRecorder 或麦克风接口）。',
-      denied: '麦克风权限被拒绝，没法录音。可在浏览器地址栏的权限设置里允许麦克风后点「重试录音」。',
-      nodevice: '没有找到可用的麦克风。接上设备后点「重试录音」，或先用文字备忘。',
-      other: '无法启动录音（' + (detail || '未知错误') + '）。可点「重试录音」，或先用文字备忘。',
+      unsupported: 'This browser cannot record audio (no MediaRecorder or microphone access).',
+      denied: 'Microphone permission was denied, so recording is unavailable. Allow the microphone in the browser site settings, then hit "Retry recording".',
+      nodevice: 'No microphone was found. Connect one and hit "Retry recording", or use a text memo for now.',
+      other: 'Recording could not start (' + (detail || 'unknown error') + '). Hit "Retry recording", or use a text memo for now.',
     }[kind];
     $('recPanel').hidden = true;
     $('manualPanel').hidden = false;
-    $('manualWhy').textContent = why + ' 下面可以直接写文字备忘，会和录音条目一样进入复盘。';
+    $('manualWhy').textContent = why + ' You can write a text memo below instead — it goes into the daily review just like a recording.';
     $('retryRec').hidden = kind === 'unsupported';
   }
 
   async function startRecording() {
     if (S.recState === 'recording') return;
-    if (S.sess && !S.sess.active && !S.sess.finalized) return; // 上一段还在保存
+    if (S.sess && !S.sess.active && !S.sess.finalized) return; // previous clip still saving
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
       degrade('unsupported'); return;
     }
@@ -111,7 +111,7 @@
     }
     startSpeech(sess);
     clearNotice();
-    $('recState').textContent = '录音中…再点一次结束。';
+    $('recState').textContent = 'Recording… tap again to finish.';
     $('interim').textContent = '';
     setRecUI();
     sess.timer = setInterval(() => {
@@ -124,33 +124,33 @@
   function stopRecording(reason) {
     const sess = S.sess;
     if (!sess || S.recState !== 'recording') return;
-    S.recState = C.recorderNext(S.recState, 'stop').state; // → saved（落库完成前界面先给出状态）
+    S.recState = C.recorderNext(S.recState, 'stop').state; // -> saved (UI shows the state before the write lands)
     sess.active = false;
     sess.stopReason = reason || 'user';
     sess.elapsed = Math.min(Date.now() - sess.startedAt, C.MAX_RECORD_MS);
     clearInterval(sess.timer);
-    try { if (sess.recog) sess.recog.stop(); } catch (e) { /* 已停止 */ }
+    try { if (sess.recog) sess.recog.stop(); } catch (e) { /* already stopped */ }
     try { if (sess.recorder.state !== 'inactive') sess.recorder.stop(); else finalizeRecording(sess); } catch (e) { finalizeRecording(sess); }
-    $('recState').textContent = '正在保存…';
+    $('recState').textContent = 'Saving…';
     setRecUI();
   }
 
-  /* ---------- 转写：录音时并行识别（echo-transcription） ---------- */
+  /* ---------- transcription: recognition runs alongside recording (echo-transcription) ---------- */
 
   function startSpeech(sess) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       sess.recogDone();
-      $('speechHint').textContent = '此浏览器不支持语音识别：录完后条目会标注「需手动补录」，请自己补上文字。';
+      $('speechHint').textContent = 'This browser has no speech recognition: the entry will be flagged "needs manual text" — please type the text yourself.';
       return;
     }
-    $('speechHint').textContent = '识别中：文字会随你说话出现，结束后可修改。';
+    $('speechHint').textContent = 'Listening: words appear as you speak, and you can edit them afterwards.';
     let r;
     try { r = new SR(); } catch (e) { sess.speechError = 'init'; sess.recogDone(); return; }
     sess.recog = r;
     r.continuous = true;
     r.interimResults = true;
-    r.lang = navigator.language || 'zh-CN';
+    r.lang = navigator.language || 'en-US';
     r.onresult = (ev) => {
       let interim = '';
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
@@ -163,7 +163,7 @@
     r.onerror = (ev) => {
       if (ev.error === 'no-speech' || ev.error === 'aborted') return;
       sess.speechError = ev.error || 'error';
-      $('speechHint').textContent = '语音识别中断（' + sess.speechError + '）。已识别的部分会保留，其余请保存后手动补全。';
+      $('speechHint').textContent = 'Speech recognition stopped (' + sess.speechError + '). What was recognized is kept; fill in the rest manually after saving.';
     };
     r.onend = () => {
       if (sess.active && !sess.speechError) { try { r.start(); return; } catch (e) { sess.speechError = 'restart'; } }
@@ -173,7 +173,7 @@
   }
 
   function persistPending(sess) {
-    try { localStorage.setItem(PENDING_KEY, JSON.stringify({ startedAt: sess.startedAt, text: sess.finalText })); } catch (e) { /* 仅是保险，失败不打扰用户 */ }
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify({ startedAt: sess.startedAt, text: sess.finalText })); } catch (e) { /* just insurance; failure does not bother the user */ }
   }
 
   async function finalizeRecording(sess) {
@@ -194,9 +194,9 @@
       S.recState = 'saved';
       $('recTimer').textContent = '00:00 / 05:00';
       $('interim').textContent = '';
-      $('recState').textContent = sess.stopReason === 'limit' ? '已达单段上限 5 分钟，已自动停止并保存。' : '已保存。可以再录一段。';
-      if (sess.stopReason === 'limit') showNotice('已达单段上限 5 分钟，录音已自动停止并保存。', []);
-      if (!text) $('speechHint').textContent = S.speechSupported && !sess.speechError ? '这段没有识别到文字，条目上标注了「需手动补录」。' : '这段需要手动补录文字（见下方条目）。';
+      $('recState').textContent = sess.stopReason === 'limit' ? 'Reached the 5-minute limit — recording stopped and saved automatically.' : 'Saved. You can record another one.';
+      if (sess.stopReason === 'limit') showNotice('Reached the 5-minute limit — recording stopped and saved automatically.', []);
+      if (!text) $('speechHint').textContent = S.speechSupported && !sess.speechError ? 'No words were recognized in this clip; the entry is flagged "needs manual text".' : 'This clip needs its text typed in manually (see the entry below).';
       S.date = today();
       setRecUI();
       await refreshAll();
@@ -204,13 +204,13 @@
     try { await persist(); await done(); }
     catch (e) {
       S.recState = 'idle'; setRecUI();
-      $('recState').textContent = '保存失败，录音还在内存里，请按提示重试。';
+      $('recState').textContent = 'Saving failed. The recording is still in memory — follow the prompt to retry.';
       const retry = async () => { try { await persist(); await done(); } catch (e2) { showStorageError(e2, retry); } };
       showStorageError(e, retry);
     }
   }
 
-  // 启动时：上次录音中途离开页面，保留已定稿的识别文本（echo-transcription 验收 1.3）
+  // On startup: if the page was left mid-recording last time, keep the finalized recognized text (echo-transcription acceptance 1.3)
   async function recoverPending() {
     let raw;
     try { raw = localStorage.getItem(PENDING_KEY); } catch (e) { return; }
@@ -221,7 +221,7 @@
       if (text) {
         const rec = await S.storage.saveRecording(null, { createdAt: Number(p.startedAt) || Date.now(), source: 'speech' });
         await S.storage.saveTranscript(rec.id, { text, source: 'speech', interrupted: true });
-        showNotice('上次录音中途离开了页面：已保留当时识别出的文字（音频没能保存），你可以在条目里补全。', []);
+        showNotice('You left the page during the last recording: the words recognized at the time were kept (the audio itself could not be saved). You can complete the text in the entry.', []);
       }
       localStorage.removeItem(PENDING_KEY);
     } catch (e) {
@@ -229,9 +229,9 @@
     }
   }
 
-  /* ================= 当日条目 ================= */
+  /* ================= entries for the day ================= */
 
-  function revokeURLs() { S.audioURLs.forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) { /* 忽略 */ } }); S.audioURLs = []; }
+  function revokeURLs() { S.audioURLs.forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ } }); S.audioURLs = []; }
 
   async function saveEntryText(e, text, star) {
     try {
@@ -251,47 +251,47 @@
   async function playEntry(e, slot, btn) {
     try {
       const url = await S.storage.getAudioURL(e.id);
-      if (!url) { showNotice('这条没有音频可回放。', []); return; }
+      if (!url) { showNotice('This entry has no audio to play back.', []); return; }
       S.audioURLs.push(url);
       const audio = h('audio', { controls: true, src: url });
-      audio.addEventListener('error', () => showNotice('这段音频无法播放，可能是浏览器不支持该编码。你可以删除它并重录。', []));
+      audio.addEventListener('error', () => showNotice('This audio cannot be played — the browser may not support its codec. You can delete it and record again.', []));
       slot.replaceChildren(audio);
       btn.hidden = true;
-      await audio.play().catch(() => { /* 自动播放被拦时用户可手动点播放键 */ });
+      await audio.play().catch(() => { /* if autoplay is blocked, the user can press play manually */ });
     } catch (err) { showStorageError(err, () => playEntry(e, slot, btn)); }
   }
 
   function entryCard(e) {
     const isAudio = e.recording.source === 'audio' || !!e.recording.blob;
     const needManual = !e.text.trim();
-    const ta = h('textarea', { rows: '3', 'aria-label': '文字内容', placeholder: needManual ? '这条还没有文字，请手动补录' : '' });
+    const ta = h('textarea', { rows: '3', 'aria-label': 'Text content', placeholder: needManual ? 'This entry has no text yet — please type it in' : '' });
     ta.value = e.text;
     const star = h('input', { type: 'checkbox', id: 'star-' + e.id });
     star.checked = e.star;
     const slot = h('div', {});
-    const playBtn = h('button', { type: 'button', class: 'ghost' }, '▶ 回放');
+    const playBtn = h('button', { type: 'button', class: 'ghost' }, '▶ Play');
     playBtn.addEventListener('click', () => playEntry(e, slot, playBtn));
     const confirming = S.confirmDelete === e.id;
     return h('li', { class: 'entry' },
       h('div', { class: 'entry-head' },
         h('span', { class: 'time' }, fmtTime(e.createdAt)),
-        h('span', { class: 'badge soft' }, isAudio ? '录音 ' + fmtDur(e.recording.durationMs) : '文字备忘'),
-        needManual ? h('span', { class: 'badge' }, '需手动补录') : null,
-        e.transcript && e.transcript.interrupted ? h('span', { class: 'badge' }, '识别中断，可手动补全') : null,
+        h('span', { class: 'badge soft' }, isAudio ? 'Audio ' + fmtDur(e.recording.durationMs) : 'Text memo'),
+        needManual ? h('span', { class: 'badge' }, 'Needs manual text') : null,
+        e.transcript && e.transcript.interrupted ? h('span', { class: 'badge' }, 'Recognition interrupted — complete it manually') : null,
         isAudio && e.recording.blob ? playBtn : null),
       slot,
       ta,
       h('div', { class: 'actions' },
-        h('label', { class: 'star', for: 'star-' + e.id }, star, '★ 作为明日一件事的候选'),
+        h('label', { class: 'star', for: 'star-' + e.id }, star, "★ Candidate for tomorrow's one thing"),
         h('button', { type: 'button', class: 'solid', onclick: () => {
-          if (!ta.value.trim() && !e.transcript) { showNotice('文字是空的，没有保存。先写点内容再保存。', []); ta.focus(); return; }
+          if (!ta.value.trim() && !e.transcript) { showNotice('The text is empty, so nothing was saved. Write something first, then save.', []); ta.focus(); return; }
           saveEntryText(e, ta.value, star.checked);
-        } }, '保存文字'),
+        } }, 'Save text'),
         confirming
-          ? [h('button', { type: 'button', class: 'solid', onclick: () => deleteEntry(e) }, '确认删除（连同文字）'),
-             h('button', { type: 'button', class: 'ghost', onclick: () => { S.confirmDelete = null; renderEntries(); } }, '取消')]
-          : h('button', { type: 'button', class: 'ghost', onclick: () => { S.confirmDelete = e.id; renderEntries(); } }, '删除')),
-      h('div', { class: 'meta' }, e.transcript ? '文字最后修改：' + fmtStamp(e.transcript.updatedAt) : '文字：暂无'));
+          ? [h('button', { type: 'button', class: 'solid', onclick: () => deleteEntry(e) }, 'Confirm delete (text included)'),
+             h('button', { type: 'button', class: 'ghost', onclick: () => { S.confirmDelete = null; renderEntries(); } }, 'Cancel')]
+          : h('button', { type: 'button', class: 'ghost', onclick: () => { S.confirmDelete = e.id; renderEntries(); } }, 'Delete')),
+      h('div', { class: 'meta' }, e.transcript ? 'Text last edited: ' + fmtStamp(e.transcript.updatedAt) : 'Text: none yet'));
   }
 
   async function renderEntries() {
@@ -299,16 +299,16 @@
     const list = $('entries');
     try {
       const entries = await S.storage.listEntries(S.date);
-      $('entCount').textContent = entries.length ? '（' + entries.length + ' 条）' : '';
+      $('entCount').textContent = entries.length ? ' (' + entries.length + ')' : '';
       list.replaceChildren(...(entries.length
         ? entries.map(entryCard)
-        : [h('li', { class: 'empty' }, S.date === today() ? '今天还没有备忘。点上面的按钮说一段。' : '这一天没有备忘。')]));
+        : [h('li', { class: 'empty' }, S.date === today() ? 'No memos yet today. Tap the button above and say something.' : 'No memos on this day.')]));
     } catch (err) {
       showStorageError(err, renderEntries);
     }
   }
 
-  /* ================= 复盘（echo-review） ================= */
+  /* ================= review (echo-review) ================= */
 
   function loadReviewForDate() {
     S.review = S.reviews.load(S.date);
@@ -330,7 +330,7 @@
       S.review = S.reviews.save(S.review);
       S.reviewSaved = true;
     } catch (err) {
-      S.reviewSaved = false; // 内存里保留当前页，不丢
+      S.reviewSaved = false; // keep the current page in memory, never lose it
       showStorageError(err, persistReview);
     }
     renderReview();
@@ -341,45 +341,45 @@
     const r = S.review;
     if (!r) {
       let n = 0;
-      try { n = (await S.storage.listEntries(S.date)).filter((e) => e.text.trim()).length; } catch (e) { /* 条目区已提示 */ }
+      try { n = (await S.storage.listEntries(S.date)).filter((e) => e.text.trim()).length; } catch (e) { /* the entries area already showed a notice */ }
       box.replaceChildren(
-        h('p', { class: 'hint' }, S.date + ' 还没有生成复盘（当日有文字的条目：' + n + ' 条）。'),
-        h('div', { class: 'actions' }, h('button', { type: 'button', class: 'solid', onclick: generateReview }, '生成复盘')));
+        h('p', { class: 'hint' }, 'No review generated for ' + S.date + ' yet (' + n + ' entries with text that day).'),
+        h('div', { class: 'actions' }, h('button', { type: 'button', class: 'solid', onclick: generateReview }, 'Generate review')));
       return;
     }
     const itemInputs = r.items.map((s, k) => {
-      const inp = h('input', { type: 'text', 'aria-label': '今日第 ' + (k + 1) + ' 件', placeholder: C.PLACEHOLDER(k + 1) });
+      const inp = h('input', { type: 'text', 'aria-label': 'Today item ' + (k + 1), placeholder: C.PLACEHOLDER(k + 1) });
       inp.value = s === C.PLACEHOLDER(k + 1) ? '' : s;
       return inp;
     });
-    const tomorrow = h('input', { type: 'text', 'aria-label': '明日一件事', placeholder: C.TOMORROW_EMPTY });
+    const tomorrow = h('input', { type: 'text', 'aria-label': "Tomorrow's one thing", placeholder: C.TOMORROW_EMPTY });
     tomorrow.value = r.tomorrow;
     let candidates = [];
-    try { candidates = (await S.storage.listEntries(S.date)).map((e) => C.firstSentence(e.text)).filter(Boolean); } catch (e) { /* 忽略 */ }
+    try { candidates = (await S.storage.listEntries(S.date)).map((e) => C.firstSentence(e.text)).filter(Boolean); } catch (e) { /* ignore */ }
     const save = () => {
       S.review = C.normalizeReview({ ...r, items: itemInputs.map((i) => i.value), tomorrow: tomorrow.value, editedByUser: true });
       persistReview();
     };
     box.replaceChildren(
-      h('p', { class: 'rv-title' }, '【复盘 ' + r.date + '】'),
-      h('div', { class: 'rv-sec' }, '今日三件事'),
+      h('p', { class: 'rv-title' }, '[Review · ' + r.date + ']'),
+      h('div', { class: 'rv-sec' }, "Today's three things"),
       ...itemInputs.map((inp, k) => h('div', { class: 'rv-row' }, h('span', { class: 'no' }, (k + 1) + '.'), inp)),
-      r.note ? h('p', { class: 'hint' }, '（' + r.note + '）') : null,
-      h('div', { class: 'rv-sec' }, '明日一件事'),
+      r.note ? h('p', { class: 'hint' }, '(' + r.note + ')') : null,
+      h('div', { class: 'rv-sec' }, "Tomorrow's one thing"),
       h('div', { class: 'rv-row' }, h('span', { class: 'no' }, '►'), tomorrow),
-      candidates.length ? h('div', { class: 'chips', 'aria-label': '从当日条目里选' }, candidates.map((c) => h('button', { type: 'button', onclick: () => { tomorrow.value = c; } }, c))) : null,
+      candidates.length ? h('div', { class: 'chips', 'aria-label': "Pick from that day's entries" }, candidates.map((c) => h('button', { type: 'button', onclick: () => { tomorrow.value = c; } }, c))) : null,
       h('div', { class: 'actions' },
-        h('button', { type: 'button', class: 'solid', onclick: save }, '保存修改'),
+        h('button', { type: 'button', class: 'solid', onclick: save }, 'Save changes'),
         S.confirmRegen
-          ? [h('button', { type: 'button', class: 'solid', onclick: generateReview }, '确认覆盖并重新生成'), h('button', { type: 'button', class: 'ghost', onclick: () => { S.confirmRegen = false; renderReview(); } }, '取消')]
+          ? [h('button', { type: 'button', class: 'solid', onclick: generateReview }, 'Confirm overwrite & regenerate'), h('button', { type: 'button', class: 'ghost', onclick: () => { S.confirmRegen = false; renderReview(); } }, 'Cancel')]
           : h('button', { type: 'button', class: 'ghost', onclick: () => {
               if (r.editedByUser) { S.confirmRegen = true; renderReview(); } else generateReview();
-            } }, '按当日条目重新生成')),
-      h('p', { class: 'meta' }, !S.reviewSaved ? '⚠ 尚未保存到本地（存储失败），当前内容只在这个页面里，请先处理提示再重试。'
-        : (r.updatedAt ? '最后保存：' + fmtStamp(r.updatedAt) : '') + (r.editedByUser ? '（已手动编辑）' : '')));
+            } }, 'Regenerate from entries')),
+      h('p', { class: 'meta' }, !S.reviewSaved ? '⚠ Not saved locally (storage failed). This content only exists on this page for now — handle the prompt above, then retry.'
+        : (r.updatedAt ? 'Last saved: ' + fmtStamp(r.updatedAt) : '') + (r.editedByUser ? ' (edited by hand)' : '')));
   }
 
-  /* ================= 日期翻页 ================= */
+  /* ================= day navigation ================= */
 
   async function gotoDate(key) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key || '')) return;
@@ -398,13 +398,13 @@
     await renderReview();
   }
 
-  /* ================= 启动 ================= */
+  /* ================= startup ================= */
 
   async function init() {
     $('recBtn').addEventListener('click', () => (S.recState === 'recording' ? stopRecording('user') : startRecording()));
     $('manualSave').addEventListener('click', async () => {
       const text = $('manualText').value;
-      if (!text.trim()) { showNotice('文字是空的，没有保存。先写点内容。', []); return; }
+      if (!text.trim()) { showNotice('The text is empty, so nothing was saved. Write something first.', []); return; }
       const save = async () => {
         try {
           const rec = await S.storage.saveRecording(null, { source: 'manual' });
@@ -423,7 +423,7 @@
     $('dayPicker').addEventListener('change', (ev) => gotoDate(ev.target.value));
     window.addEventListener('pagehide', () => { if (S.sess && S.recState === 'recording') persistPending(S.sess); });
 
-    if (!S.speechSupported) $('speechHint').textContent = '此浏览器不支持语音识别：录音后条目会标注「需手动补录」，请自己补上文字。';
+    if (!S.speechSupported) $('speechHint').textContent = 'This browser has no speech recognition: after recording, the entry will be flagged "needs manual text" — please type the text yourself.';
     if (!navigator.mediaDevices || !window.MediaRecorder) degrade('unsupported');
 
     let backend;
@@ -433,7 +433,7 @@
       await backend.ready();
     } catch (e) {
       backend = C.memoryBackend();
-      showNotice('这个浏览器环境没法使用本地数据库（IndexedDB），本次录音和备忘只保存在当前页面里，关掉页面就没了。换普通（非无痕）窗口再打开可恢复保存。', []);
+      showNotice('This browser environment cannot use the local database (IndexedDB), so recordings and memos are only kept on this page and will be gone when you close it. Open this in a regular (non-private) window to save properly.', []);
     }
     S.storage = C.createStorage(backend);
     await recoverPending();
@@ -441,9 +441,9 @@
     await refreshAll();
   }
 
-  // 兜底：任何没接住的错误都给出提示与恢复路径，不白屏、不无声失败
-  window.addEventListener('error', (ev) => showNotice('页面出了点意外（' + (ev.message || '未知错误') + '）。已保存的数据在本地不受影响，刷新页面即可恢复。', [{ label: '刷新页面', run: () => location.reload() }]));
-  window.addEventListener('unhandledrejection', (ev) => showNotice('有一个操作没能完成（' + ((ev.reason && ev.reason.message) || '未知错误') + '）。已保存的数据在本地不受影响，可刷新页面后重试。', [{ label: '刷新页面', run: () => location.reload() }]));
+  // Safety net: any uncaught error gets a notice and a recovery path — no white screens, no silent failures
+  window.addEventListener('error', (ev) => showNotice('Something went wrong on this page (' + (ev.message || 'unknown error') + '). Your saved data is unaffected — reload the page to recover.', [{ label: 'Reload page', run: () => location.reload() }]));
+  window.addEventListener('unhandledrejection', (ev) => showNotice('An action could not be completed (' + ((ev.reason && ev.reason.message) || 'unknown error') + '). Your saved data is unaffected — reload the page and try again.', [{ label: 'Reload page', run: () => location.reload() }]));
 
-  init().catch((e) => showNotice('启动时出错（' + (e && e.message || '未知错误') + '）。刷新页面重试；已保存的数据不会丢。', [{ label: '刷新页面', run: () => location.reload() }]));
+  init().catch((e) => showNotice('Startup failed (' + (e && e.message || 'unknown error') + '). Reload the page to try again; your saved data is safe.', [{ label: 'Reload page', run: () => location.reload() }]));
 })();

@@ -1,4 +1,4 @@
-/* PixelPatch 界面层：把 PixelCore 的纯逻辑接到 DOM 与 localStorage。 */
+/* PixelPatch UI layer: wires the PixelCore pure logic to the DOM and localStorage. */
 (function () {
   'use strict';
   const C = globalThis.PixelCore;
@@ -6,14 +6,14 @@
   const fieldEl = $('field');
   const msgEl = $('msg');
 
-  /* ---------- 像素图：8×8 色块，内联 SVG（不用 emoji）。字符 → 颜色，'.' 为透明 ---------- */
+  /* ---------- pixel art: 8x8 color blocks, inline SVG (no emoji). char -> color, '.' is transparent ---------- */
   const PAL = { g: '#5f7a3a', G: '#7d9a4f', r: '#c8402a', R: '#e0654d', w: '#fffdf7', d: '#8a6d3f', k: '#23211d' };
   const SPRITES = [
-    [ // 0 幼苗
+    [ // 0 sprout
       '........', '........', '........', '...g....', '..gGg...', '...g....', '...g....', '..dkd...'],
-    [ // 1 成长
+    [ // 1 growing
       '........', '..G.G...', '.gGgG...', '..gGg...', '...g....', '...g....', '...g....', '..dkd...'],
-    [ // 2 成熟（朱砂萝卜）
+    [ // 2 ripe (cinnabar radish)
       '.G.gG.G.', '..gGgG..', '...gg...', '..rrrr..', '.rRrrrr.', '.rrrrrr.', '..rrrr..', '...rr...'],
   ];
   const EMPTY_SPRITE = ['........', '........', '........', '........', '........', '........', '........', '........'];
@@ -44,23 +44,23 @@
     $('coins').textContent = String(state.coins);
     const now = Date.now();
     const cells = state.plots.map((p, i) => {
-      let rows = EMPTY_SPRITE, label = '空地，点击播种', tag = '', cls = 'plot';
+      let rows = EMPTY_SPRITE, label = 'Empty plot — click to plant', tag = '', cls = 'plot';
       if (p) {
         rows = SPRITES[p.stage];
-        if (p.stage === 2) { label = '成熟的萝卜，点击收获'; tag = '可收'; cls += ' ready'; }
+        if (p.stage === 2) { label = 'Ripe radish — click to harvest'; tag = 'Ripe'; cls += ' ready'; }
         else {
           const left = Math.max(0, Math.ceil((p.maturesAt - Math.max(now, state.updatedAt)) / 1000));
-          label = (p.stage === 0 ? '幼苗' : '成长中的萝卜') + '，还需 ' + left + ' 秒成熟';
+          label = (p.stage === 0 ? 'Sprout' : 'Growing radish') + ', ready in ' + left + 's';
           tag = left + 's';
         }
       }
-      return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="第 ' + (i + 1) + ' 格：' + label + '">' +
+      return '<button type="button" class="' + cls + '" data-i="' + i + '" aria-label="Plot ' + (i + 1) + ': ' + label + '">' +
         spriteSvg(rows) + (tag ? '<span class="tag">' + tag + '</span>' : '') + '</button>';
     });
     fieldEl.innerHTML = cells.join('');
   }
 
-  /* 定时器只负责刷新画面；阶段由时间戳经 settle 得出，不靠计数。 */
+  /* The timer only refreshes the picture; stages come from timestamps via settle, never from counting ticks. */
   function tick() {
     const r = C.settle(state, Date.now());
     const changed = JSON.stringify(r.state.plots) !== JSON.stringify(state.plots);
@@ -75,13 +75,13 @@
     const res = p ? C.harvest(state, i, now) : C.plant(state, i, now);
     if (res.ok) {
       persist(res.state);
-      say(res.reason === 'planted' ? '种下了一颗萝卜（-' + C.CROPS.radish.seedCost + ' 金币）。' : '收获！+' + res.gain + ' 金币。');
+      say(res.reason === 'planted' ? 'Planted a radish (-' + C.CROPS.radish.seedCost + ' coins).' : 'Harvested! +' + res.gain + ' coins.');
     } else if (res.reason === 'no-coins') {
-      say('金币不足：播种要 ' + res.need + ' 金币，你只有 ' + res.state.coins + '。', true);
+      say('Not enough coins: planting costs ' + res.need + ' coins, and you only have ' + res.state.coins + '.', true);
     } else if (res.reason === 'immature') {
-      say('还没熟，还要 ' + C.formatDuration(res.remainingMs + 999) + '。', true);
+      say('Not ripe yet — ' + C.formatDuration(res.remainingMs + 999) + ' to go.', true);
     } else {
-      say('这一格现在不能操作，请换一格试试。', true);
+      say('This plot cannot be used right now — try another one.', true);
     }
     render();
   }
@@ -91,7 +91,7 @@
     try { backend = window.localStorage; backend.getItem(C.SAVE_KEY); }
     catch (e) { backend = null; }
     if (!backend) {
-      // localStorage 整体不可用：用内存后端继续可玩，并明示不会保存
+      // localStorage entirely unavailable: keep playing on the memory backend, and say plainly that nothing will be saved
       backend = C.memoryBackend();
       showNotice($('storage'), C.explainStorageError(null));
     }
@@ -100,8 +100,8 @@
     const loaded = storage.load(now);
     if (loaded.storageMessage) showNotice($('storage'), loaded.storageMessage);
     if (loaded.status === 'corrupt') {
-      showNotice($('notice'), '存档损坏，已重新开始（旧档已备份）' + (loaded.backedUp ? '' : '。备份也未能写入，旧档无法保留'));
-      console.warn('[pixelpatch] 存档损坏：' + loaded.reason);
+      showNotice($('notice'), 'Save data was corrupted, so the game restarted (old save backed up)' + (loaded.backedUp ? '' : '. The backup could not be written either, so the old save is lost.'));
+      console.warn('[pixelpatch] corrupted save: ' + loaded.reason);
     }
     const r = C.settle(loaded.state, now);
     persist(r.state);
@@ -118,6 +118,6 @@
   try { boot(); }
   catch (e) {
     console.error(e);
-    showNotice($('notice'), '游戏启动出错：' + (e && e.message || e) + '。请刷新页面重试；若反复出现，可在浏览器开发者工具里清除 pixelpatch: 开头的本地数据。');
+    showNotice($('notice'), 'The game failed to start: ' + (e && e.message || e) + '. Reload the page to retry; if it keeps happening, clear local data keys starting with pixelpatch: in the browser dev tools.');
   }
 })();

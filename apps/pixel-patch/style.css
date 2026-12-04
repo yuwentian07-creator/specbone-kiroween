@@ -1,5 +1,5 @@
-/* 设计语言（tech.md）：纸感底色＋墨色文字＋一处朱砂点缀；标题衬线、正文无衬线；大圆角。
- * PixelPatch 气质：像素田园。全局唯一朱砂：成熟作物（萝卜）与「可收」的提示。 */
+/* Design language (tech.md): paper-toned background, ink text, one cinnabar accent; serif headings, sans body; big rounded corners.
+ * PixelPatch feel: pixel pastoral. The one cinnabar accent: ripe crops (radishes) and the "Ripe" tag. */
 :root {
   --paper: #f3ecd9;
   --card: #fffdf7;

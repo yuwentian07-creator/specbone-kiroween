@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PixelPatch · 测试</title>
+<title>PixelPatch · Tests</title>
 <style>
   body { font: 15px/1.6 system-ui, sans-serif; background: #f3ecd9; color: #23211d; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
   h1 { font-family: "Noto Serif SC", "Songti SC", serif; }
@@ -14,13 +14,13 @@
 </style>
 </head>
 <body>
-<h1>PixelPatch 测试</h1>
-<p>零依赖。浏览器打开本页即跑；也可在 Node 里跑：<code>node tests-node.js</code>。</p>
-<div id="sum">运行中…</div>
+<h1>PixelPatch Tests</h1>
+<p>Zero dependencies. Open this page in a browser to run; it also runs in Node: <code>node tests-node.js</code>.</p>
+<div id="sum">Running…</div>
 <div id="out"></div>
 <script src="pixel-core.js"></script>
 <script id="suite">
-/* 测试套件：同时在浏览器与 Node 运行（Node 经 tests-node.js 抽取本段执行）。 */
+/* Test suite: runs in both the browser and Node (Node extracts this block via tests-node.js). */
 (function () {
   const C = globalThis.PixelCore;
   const results = [];
@@ -41,9 +41,9 @@
     let i = 0;
     try {
       for (; i < runs; i++) fn(rng(seed + i), i);
-      results.push({ name, status: 'pass', detail: runs + ' 次随机' });
+      results.push({ name, status: 'pass', detail: runs + ' random runs' });
     } catch (e) {
-      results.push({ name, status: 'fail', detail: '种子 ' + (seed + i) + '（第 ' + i + ' 轮）：' + (e && e.message || e) });
+      results.push({ name, status: 'fail', detail: 'seed ' + (seed + i) + ' (run ' + i + '): ' + (e && e.message || e) });
     }
   }
   function test(name, fn) {
@@ -51,22 +51,22 @@
     catch (e) { results.push({ name, status: 'fail', detail: String(e && e.message || e) }); }
   }
   function skip(name, why) { results.push({ name, status: 'skip', detail: why }); }
-  function ok(cond, msg) { if (!cond) throw new Error(msg || '断言失败'); }
-  const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), (msg || '不相等') + '：' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
+  function ok(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
+  const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), (msg || 'not equal') + ': ' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
 
   const SEC = 1000, DAY = 86400 * SEC;
   const T0 = 1.7e12;
   const radish = C.CROPS.radish;
 
-  /* 随机合法状态：每格空或种着某阶段的作物 */
+  /* random valid state: each plot is empty or growing a crop at some stage */
   function genState(r) {
     const updatedAt = T0 + ri(r, -365 * 86400, 365 * 86400) * SEC;
     const plots = [];
     for (let i = 0; i < C.PLOT_COUNT; i++) {
       if (r() < 0.3) { plots.push(null); continue; }
-      const plantedAt = updatedAt - ri(r, -120, 400) * SEC; // 含「种在存档之后」的怪数据
+      const plantedAt = updatedAt - ri(r, -120, 400) * SEC; // includes odd data like 'planted after the save'
       const maturesAt = plantedAt + radish.growMs;
-      // 存档里的 stage 必须自洽：由存档时刻推出
+      // the stage stored in a save must be self-consistent: derived from the save time
       plots.push({ cropId: 'radish', plantedAt, maturesAt, stage: C.stageAt({ plantedAt, maturesAt }, updatedAt) });
     }
     return { version: 1, coins: ri(r, 0, 1000), plots, updatedAt };
@@ -75,38 +75,38 @@
 
   /* ================= patch-loop ================= */
 
-  test('初始状态：金币 20、田地 16 格全空、可通过校验', () => {
+  test('initial state: 20 coins, 16 empty plots, passes validation', () => {
     const s = C.initialState(T0);
     eq(s.coins, 20); eq(s.plots.length, 16); ok(s.plots.every((p) => p === null)); eq(C.validateShape(s), null);
   });
 
-  test('播种：扣 5 金币、幼苗阶段、60 秒后成熟（萝卜）', () => {
+  test('planting: costs 5 coins, sprout stage, ripens after 60 seconds (radish)', () => {
     const r = C.plant(C.initialState(T0), 3, T0);
     ok(r.ok, 'ok'); eq(r.state.coins, 15);
     const p = r.state.plots[3];
     eq(p.stage, 0); eq(p.maturesAt - p.plantedAt, 60 * SEC);
   });
 
-  test('金币不足：提示原因、不扣币不播种', () => {
+  test('not enough coins: reports the reason, no charge, no planting', () => {
     const s = { ...C.initialState(T0), coins: 4 };
     const r = C.plant(s, 0, T0);
     ok(!r.ok && r.reason === 'no-coins'); eq(r.state.coins, 4); eq(r.state.plots[0], null);
   });
 
-  test('占用格/越界下标：不播种、不抛异常', () => {
+  test('occupied plot / out-of-range index: no planting, no throw', () => {
     const a = C.plant(C.initialState(T0), 0, T0).state;
     eq(C.plant(a, 0, T0).reason, 'occupied');
     for (const i of [-1, 16, 1.5, NaN, undefined, '3']) eq(C.plant(a, i, T0).reason, 'bad-index');
     for (const i of [-1, 16, 1.5, NaN]) eq(C.harvest(a, i, T0).reason, 'bad-index');
   });
 
-  test('三阶段边界：0/39%/40%/100% → 幼苗/幼苗/成长/成熟', () => {
+  test('three-stage boundaries: 0/39%/40%/100% -> sprout/sprout/growing/ripe', () => {
     const p = { plantedAt: 0, maturesAt: 60000 };
     eq(C.stageAt(p, 0), 0); eq(C.stageAt(p, 23999), 0); eq(C.stageAt(p, 24000), 1);
     eq(C.stageAt(p, 59999), 1); eq(C.stageAt(p, 60000), 2); eq(C.stageAt(p, -5000), 0);
   });
 
-  test('未成熟收获：拒绝并给剩余时间；成熟收获：+12 金币、回空格', () => {
+  test('immature harvest: refused with time remaining; ripe harvest: +12 coins, plot back to empty', () => {
     const planted = C.plant(C.initialState(T0), 0, T0).state;
     const early = C.harvest(planted, 0, T0 + 10 * SEC);
     ok(!early.ok && early.reason === 'immature'); eq(early.remainingMs, 50 * SEC);
@@ -116,7 +116,7 @@
     eq(C.harvest(done.state, 0, T0 + 61 * SEC).reason, 'empty');
   });
 
-  prop('PBT 金币守恒：任意操作序列下 coins = 初始 + Σ收获售价 − Σ播种成本，且恒 ≥ 0', 300, (r) => {
+  prop('PBT coin conservation: under arbitrary action sequences, coins = start + total harvest income - total planting cost, and never below 0', 300, (r) => {
     let s = C.initialState(T0), now = T0, income = 0, spent = 0;
     const n = ri(r, 1, 80);
     for (let k = 0; k < n; k++) {
@@ -124,12 +124,12 @@
       const i = ri(r, 0, 15);
       if (r() < 0.55) { const x = C.plant(s, i, now); if (x.ok) spent += radish.seedCost; s = x.state; }
       else { const x = C.harvest(s, i, now); if (x.ok) income += x.gain; s = x.state; }
-      ok(s.coins >= 0, '金币为负');
-      eq(s.coins, C.START_COINS + income - spent, '金币不守恒');
+      ok(s.coins >= 0, 'coins went negative');
+      eq(s.coins, C.START_COINS + income - spent, 'coins not conserved');
     }
   });
 
-  prop('PBT 阶段单调：阶段只随时间前进，唯一回退是收获后回空格', 300, (r) => {
+  prop('PBT stage monotonicity: stages only move forward with time; the only way back is harvesting to empty', 300, (r) => {
     let s = C.initialState(T0), now = T0;
     s = C.plant(s, 0, now).state;
     for (let k = 0; k < 60; k++) {
@@ -140,33 +140,33 @@
       s = x.state;
       s.plots.forEach((p, j) => {
         const b = before[j];
-        if (p === null || b === null) return; // 空格→种下 / 收获回空，是仅有的合法变化
-        ok(p.stage >= b.stage, '格 ' + j + ' 阶段倒退 ' + b.stage + '→' + p.stage);
+        if (p === null || b === null) return; // empty->planted / harvested->empty are the only legal changes
+        ok(p.stage >= b.stage, 'plot ' + j + ' stage went backwards ' + b.stage + '->' + p.stage);
       });
     }
   });
 
   /* ================= patch-offline ================= */
 
-  test('settle：成熟点后变成熟、未达按比例停在对应阶段、空格不动', () => {
-    const base = C.plant(C.initialState(T0), 0, T0).state; // 0 号格 T0 种下
+  test('settle: ripe after the ripening point, proportional stage before it, empty plots untouched', () => {
+    const base = C.plant(C.initialState(T0), 0, T0).state; // plot 0 planted at T0
     const s = C.plant(base, 1, T0).state;
     const a = C.settle(s, T0 + 30 * SEC);
     eq(a.state.plots[0].stage, 1); eq(a.newlyMature, 0); eq(a.state.plots[5], null);
     const b = C.settle(s, T0 + 60 * SEC);
     eq(b.state.plots[0].stage, 2); eq(b.state.plots[1].stage, 2); eq(b.newlyMature, 2);
-    eq(b.state.coins, s.coins, '离线不发币');
-    ok(b.state.plots[0] !== null && b.state.plots[2] === null, '不自动收获/播种');
+    eq(b.state.coins, s.coins, 'offline time grants no coins');
+    ok(b.state.plots[0] !== null && b.state.plots[2] === null, 'no auto harvest/plant');
   });
 
-  test('回拨：now < updatedAt 按离线 0 结算，无负时长、无阶段倒退、不抛', () => {
+  test('clock skew: now < updatedAt settles as 0 offline, no negative spans, no stage rollback, no throw', () => {
     const s = C.plant(C.initialState(T0), 0, T0).state;
-    const done = C.settle(s, T0 + 100 * SEC).state; // 已成熟
+    const done = C.settle(s, T0 + 100 * SEC).state; // already ripe
     const r = C.settle(done, T0 - 5 * DAY);
     eq(r.elapsedMs, 0); eq(r.newlyMature, 0); eq(r.state.plots[0].stage, 2); ok(r.state.updatedAt >= done.updatedAt);
   });
 
-  test('极长离线：> 365 天正常结算为全部成熟，不溢出', () => {
+  test('very long offline: > 365 days settles to all ripe, no overflow', () => {
     let s = C.initialState(T0);
     for (let i = 0; i < 16; i++) s = C.plant({ ...s, coins: 100 }, i, T0).state;
     const r = C.settle(s, T0 + 10000 * DAY);
@@ -174,65 +174,65 @@
     eq(r.elapsedMs, C.MAX_OFFLINE_MS); ok(Number.isFinite(r.state.updatedAt));
   });
 
-  test('小结：仅有新成熟时出现，措辞含时长与块数', () => {
+  test('summary: appears only on new ripening, wording includes duration and count', () => {
     const s = C.plant(C.initialState(T0), 0, T0).state;
     eq(C.offlineSummary(C.settle(s, T0 + 10 * SEC)), null);
     eq(C.offlineSummary(C.settle(C.initialState(T0), T0 + DAY)), null);
     const line = C.offlineSummary(C.settle(s, T0 + 3 * 3600 * SEC));
-    eq(line, '离开的 3 小时里，1 块萝卜熟了');
+    eq(line, 'While you were away for 3 hours, 1 radish ripened.');
   });
 
-  test('settle：非法状态按新存档处理（不抛）', () => {
+  test('settle: invalid state is treated as a fresh save (no throw)', () => {
     const w = console.warn; console.warn = () => {};
     try { for (const bad of [null, undefined, 5, 'x', {}, { coins: 1 }, []]) { const r = C.settle(bad, T0); ok(r.reset && C.validateShape(r.state) === null); } }
     finally { console.warn = w; }
   });
 
-  prop('PBT 离线收益全域：任意状态×任意 now（回拨/+1s/+365d/+10y/极端值）不抛、≥0、≤ 理论上限、不溢出', 300, (r) => {
+  prop('PBT offline gains, full domain: arbitrary state x arbitrary now (skew/+1s/+365d/+10y/extremes) never throws, stays >= 0, within the theoretical cap, no overflow', 300, (r) => {
     const s = genState(r);
     for (const now of NOWS(s.updatedAt)) {
       const before = JSON.stringify(s);
       const x = C.settle(s, now);
-      eq(JSON.stringify(s), before, 'settle 修改了入参');
+      eq(JSON.stringify(s), before, 'settle mutated its input');
       const unmatured = s.plots.filter((p) => p && p.stage < 2).length;
-      ok(x.newlyMature >= 0 && x.newlyMature <= unmatured, '新成熟数越界 ' + x.newlyMature + '/' + unmatured + ' now=' + now);
-      ok(x.elapsedMs >= 0 && x.elapsedMs <= C.MAX_OFFLINE_MS, '离线时长越界');
-      eq(x.state.coins, s.coins, '金币被改动');
-      ok(Number.isFinite(x.state.updatedAt) && x.state.updatedAt >= s.updatedAt, 'updatedAt 异常');
-      eq(C.validateShape(x.state), null, '结果不是合法状态');
+      ok(x.newlyMature >= 0 && x.newlyMature <= unmatured, 'newly-ripened count out of range ' + x.newlyMature + '/' + unmatured + ' now=' + now);
+      ok(x.elapsedMs >= 0 && x.elapsedMs <= C.MAX_OFFLINE_MS, 'offline span out of range');
+      eq(x.state.coins, s.coins, 'coins were changed');
+      ok(Number.isFinite(x.state.updatedAt) && x.state.updatedAt >= s.updatedAt, 'updatedAt abnormal');
+      eq(C.validateShape(x.state), null, 'result is not a valid state');
       x.state.plots.forEach((p, j) => {
         const b = s.plots[j];
         if (b === null) { eq(p, null); return; }
-        ok(p.stage >= b.stage && p.stage <= 2, '阶段倒退或越界');
-        ok(p.plantedAt === b.plantedAt && p.maturesAt === b.maturesAt, '时间戳被改');
-        // 与在线口径一致：有效时刻 ≥ maturesAt ⇒ 成熟
-        if (x.state.updatedAt >= b.maturesAt) eq(p.stage, 2, '与在线口径不一致');
+        ok(p.stage >= b.stage && p.stage <= 2, 'stage went backwards or out of range');
+        ok(p.plantedAt === b.plantedAt && p.maturesAt === b.maturesAt, 'timestamps were changed');
+        // consistent with the online rule: effective time >= maturesAt means ripe
+        if (x.state.updatedAt >= b.maturesAt) eq(p.stage, 2, 'inconsistent with the online rule');
       });
       if (now === s.updatedAt + 365 * DAY || now === s.updatedAt + 3650 * DAY)
-        ok(x.state.plots.every((p) => p === null || p.stage === 2), '≥365 天应全熟');
+        ok(x.state.plots.every((p) => p === null || p.stage === 2), '>= 365 days should be all ripe');
     }
   });
 
-  prop('PBT settle 幂等：settle(settle(s,t),t) 与 settle(s,t) 一致', 300, (r) => {
+  prop('PBT settle idempotence: settle(settle(s,t),t) equals settle(s,t)', 300, (r) => {
     const s = genState(r);
     for (const now of NOWS(s.updatedAt)) {
       const once = C.settle(s, now);
       const twice = C.settle(once.state, now);
-      eq(twice.state, once.state, '状态不一致 now=' + now);
-      eq(twice.newlyMature, 0, '二次结算不应再有新成熟');
+      eq(twice.state, once.state, 'state mismatch, now=' + now);
+      eq(twice.newlyMature, 0, 'a second settle must not ripen anything new');
     }
   });
 
   /* ================= patch-save ================= */
 
-  test('无存档：以初始状态开局并写入首份存档（key pixelpatch:save）', () => {
+  test('no save: starts from the initial state and writes the first save (key pixelpatch:save)', () => {
     const be = C.memoryBackend();
     const r = C.createSaveStore(be).load(T0);
     eq(r.status, 'new'); eq(r.state.coins, 20); ok(be.getItem('pixelpatch:save') !== null);
-    ok([...be._map.keys()].every((k) => k.startsWith('pixelpatch:')), 'key 缺前缀');
+    ok([...be._map.keys()].every((k) => k.startsWith('pixelpatch:')), 'key missing prefix');
   });
 
-  test('save 刷新 updatedAt；load 恢复金币与田地', () => {
+  test('save refreshes updatedAt; load restores coins and plots', () => {
     const be = C.memoryBackend(); const st = C.createSaveStore(be);
     const s = C.plant(C.initialState(T0), 2, T0).state;
     const saved = st.save(s, T0 + 5 * SEC);
@@ -241,7 +241,7 @@
     eq(l.status, 'ok'); eq(l.state.coins, 15); ok(l.state.plots[2] !== null); eq(l.state.updatedAt, T0 + 5 * SEC);
   });
 
-  test('回拨启动：load→settle→save 后存档 updatedAt 不倒退', () => {
+  test('skewed startup: after load->settle->save the saved updatedAt never goes backwards', () => {
     const be = C.memoryBackend(); const st = C.createSaveStore(be);
     st.save(C.plant(C.initialState(T0), 1, T0).state, T0);
     for (const back of [5 * SEC, 3 * 3600 * SEC]) {
@@ -250,32 +250,32 @@
       const s = C.settle(l.state, now).state;
       eq(s.updatedAt, T0);
       st.save(s, now);
-      ok(JSON.parse(be.getItem('pixelpatch:save')).updatedAt >= T0, '存档 updatedAt 倒退');
+      ok(JSON.parse(be.getItem('pixelpatch:save')).updatedAt >= T0, 'saved updatedAt went backwards');
     }
   });
 
-  test('损坏恢复：备份坏档到 pixelpatch:save.corrupt、初始状态重开、明示 corrupt', () => {
+  test('corruption recovery: bad save backed up to pixelpatch:save.corrupt, restart from initial state, status says corrupt', () => {
     for (const raw of ['{坏', '', 'null', '[]', '{"version":2,"coins":1,"plots":[],"updatedAt":1}', '{"version":1,"coins":"x","plots":[],"updatedAt":1}',
       JSON.stringify({ version: 1, coins: 5, plots: new Array(16).fill(null) }), JSON.stringify({ version: 1, coins: -1, plots: new Array(16).fill(null), updatedAt: 1 })]) {
       const be = C.memoryBackend({ 'pixelpatch:save': raw });
       const r = C.createSaveStore(be).load(T0);
-      eq(r.status, 'corrupt', '应判损坏：' + raw); eq(r.state.coins, 20); ok(r.backedUp);
-      eq(be.getItem('pixelpatch:save.corrupt'), raw, '备份内容应等于坏档');
-      eq(C.createSaveStore(be).load(T0).status, 'ok', '重开后应写入合法新档');
+      eq(r.status, 'corrupt', 'should be judged corrupt: ' + raw); eq(r.state.coins, 20); ok(r.backedUp);
+      eq(be.getItem('pixelpatch:save.corrupt'), raw, 'backup content must equal the bad save');
+      eq(C.createSaveStore(be).load(T0).status, 'ok', 'after restart a valid new save must be written');
     }
   });
 
-  test('存储不可用/配额满：load/save 不抛，给出「无法保存进度」提示', () => {
+  test('storage unavailable / quota full: load/save do not throw and report that progress cannot be saved', () => {
     const boom = (name) => ({ getItem() { const e = new Error('x'); e.name = name; throw e; }, setItem() { const e = new Error('x'); e.name = name; throw e; } });
     const st = C.createSaveStore(boom('SecurityError'));
-    const l = st.load(T0); eq(l.status, 'new'); ok(/无法保存进度/.test(l.storageMessage));
+    const l = st.load(T0); eq(l.status, 'new'); ok(/cannot be saved/.test(l.storageMessage));
     const s = C.createSaveStore(boom('QuotaExceededError')).save(C.initialState(T0), T0);
     ok(!s.ok && s.message.length > 10);
     const be = C.memoryBackend({ 'pixelpatch:save': '坏' }); be.setItem = () => { throw new Error('ro'); };
     const c = C.createSaveStore(be).load(T0); eq(c.status, 'corrupt'); eq(c.backedUp, false);
   });
 
-  prop('PBT 存档往返一致：任意合法状态 save→load 深度相等（updatedAt 除外）', 300, (r) => {
+  prop('PBT save round-trip: any valid state survives save->load deep-equal (except updatedAt)', 300, (r) => {
     const s = genState(r);
     const st = C.createSaveStore(C.memoryBackend());
     const w = st.save(s, s.updatedAt + ri(r, 0, 1000));
@@ -283,11 +283,11 @@
     const l = st.load(T0);
     eq(l.status, 'ok');
     const { updatedAt: _a, ...x } = l.state; const { updatedAt: _b, ...y } = s;
-    eq(x, y, '往返不一致');
+    eq(x, y, 'round-trip mismatch');
     eq(l.state.updatedAt, w.state.updatedAt);
   });
 
-  prop('PBT 损坏不崩：任意字节串写入存档 key 后 load，不抛、产出合法状态、状态为 ok 或 corrupt', 500, (r) => {
+  prop('PBT corruption never crashes: arbitrary byte strings in the save key load without throwing, produce a valid state, status ok or corrupt', 500, (r) => {
     const kind = ri(r, 0, 4);
     let raw = '';
     if (kind === 0) { const n = ri(r, 0, 200); for (let i = 0; i < n; i++) raw += String.fromCharCode(ri(r, 0, 0xffff)); }
@@ -297,19 +297,19 @@
     else { const o = genState(r); const j = ri(r, 0, 15); o.plots[j] = [{}, { cropId: 'x' }, { cropId: 'radish', plantedAt: 5, maturesAt: 1, stage: 0 }, { cropId: 'radish', plantedAt: 1, maturesAt: 2, stage: 9 }, 7][ri(r, 0, 4)]; raw = JSON.stringify(o); }
     const be = C.memoryBackend({ 'pixelpatch:save': raw });
     const l = C.createSaveStore(be).load(T0);
-    ok(l.status === 'ok' || l.status === 'corrupt', '状态异常 ' + l.status);
-    eq(C.validateShape(l.state), null, '产出非法状态');
+    ok(l.status === 'ok' || l.status === 'corrupt', 'abnormal status ' + l.status);
+    eq(C.validateShape(l.state), null, 'produced an invalid state');
     if (l.status === 'corrupt') { eq(l.state.coins, 20); eq(be.getItem('pixelpatch:save.corrupt'), raw); }
-    ok(C.settle(l.state, T0 + DAY).state, 'load 结果不可结算');
+    ok(C.settle(l.state, T0 + DAY).state, 'load result cannot be settled');
   });
 
-  skip('UI：像素格渲染/点击交互/提示文案/回归小结展示/存档损坏横幅/定时刷新', '依赖 DOM 与 localStorage 实机环境，Node 无法运行；需在浏览器手动演示（见 apps/pixel-patch/README.md 演示清单）');
+  skip('UI: pixel grid rendering / click interaction / message copy / return-summary display / corruption banner / timed refresh', 'Needs the DOM and a real localStorage environment; cannot run in Node — demonstrate manually in a browser (see the demo checklist in apps/pixel-patch/README.md)');
 
-  /* ---- 输出 ---- */
+  /* ---- output ---- */
   const pass = results.filter((x) => x.status === 'pass').length;
   const fail = results.filter((x) => x.status === 'fail').length;
   const skipped = results.filter((x) => x.status === 'skip').length;
-  const summary = '通过 ' + pass + ' / 失败 ' + fail + ' / 跳过 ' + skipped + '（共 ' + results.length + ' 项）';
+  const summary = 'Passed ' + pass + ' / Failed ' + fail + ' / Skipped ' + skipped + ' (' + results.length + ' total)';
   globalThis.__pixelTestResults = { pass, fail, skipped, results, summary };
   if (typeof document !== 'undefined') {
     document.getElementById('sum').textContent = summary;

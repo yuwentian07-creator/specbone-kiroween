@@ -1,61 +1,61 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>回声备忘 EchoMemo</title>
+<title>EchoMemo</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<noscript><p class="static-msg">回声备忘需要启用 JavaScript 才能工作。请在浏览器设置里开启后刷新页面。</p></noscript>
+<noscript><p class="static-msg">EchoMemo needs JavaScript to work. Please enable it in your browser settings and reload the page.</p></noscript>
 
 <main class="sheet">
   <header class="masthead">
-    <h1>回声备忘</h1>
-    <p class="sub">说出来，晚上一页收好。</p>
-    <nav class="daynav" aria-label="按日翻页">
-      <button id="prevDay" type="button" class="ghost" aria-label="前一天">‹</button>
-      <input id="dayPicker" type="date" aria-label="选择日期">
-      <button id="nextDay" type="button" class="ghost" aria-label="后一天">›</button>
-      <button id="today" type="button" class="ghost">今天</button>
+    <h1>EchoMemo</h1>
+    <p class="sub">Say it out loud — get one tidy page tonight.</p>
+    <nav class="daynav" aria-label="Browse by day">
+      <button id="prevDay" type="button" class="ghost" aria-label="Previous day">‹</button>
+      <input id="dayPicker" type="date" aria-label="Pick a date">
+      <button id="nextDay" type="button" class="ghost" aria-label="Next day">›</button>
+      <button id="today" type="button" class="ghost">Today</button>
     </nav>
   </header>
 
   <div id="notice" class="notice" role="alert" hidden></div>
 
   <section class="card capture" aria-labelledby="capTitle">
-    <h2 id="capTitle">录一段</h2>
+    <h2 id="capTitle">Record a memo</h2>
     <div id="recPanel">
       <button id="recBtn" type="button" class="rec" aria-pressed="false">
-        <span class="dot" aria-hidden="true"></span><span id="recLabel">开始录音</span>
+        <span class="dot" aria-hidden="true"></span><span id="recLabel">Start recording</span>
       </button>
       <span id="recTimer" class="timer" aria-live="off">00:00 / 05:00</span>
-      <p id="recState" class="hint">待机。最长录 5 分钟，到点自动保存。</p>
+      <p id="recState" class="hint">Idle. Up to 5 minutes per memo — it saves automatically at the limit.</p>
       <p id="speechHint" class="hint"></p>
       <p id="interim" class="interim" aria-live="polite"></p>
     </div>
     <div id="manualPanel" hidden>
       <p id="manualWhy" class="hint"></p>
-      <label for="manualText" class="lbl">文字备忘</label>
-      <textarea id="manualText" rows="3" placeholder="想到什么，直接写下来"></textarea>
+      <label for="manualText" class="lbl">Text memo</label>
+      <textarea id="manualText" rows="3" placeholder="Whatever comes to mind — just write it down"></textarea>
       <div class="actions">
-        <button id="manualSave" type="button" class="solid">保存文字备忘</button>
-        <button id="retryRec" type="button" class="ghost" hidden>重试录音</button>
+        <button id="manualSave" type="button" class="solid">Save text memo</button>
+        <button id="retryRec" type="button" class="ghost" hidden>Retry recording</button>
       </div>
     </div>
   </section>
 
   <section class="card" aria-labelledby="entTitle">
-    <h2 id="entTitle">当日条目 <small id="entCount"></small></h2>
+    <h2 id="entTitle">Entries for the day <small id="entCount"></small></h2>
     <ul id="entries" class="entries"></ul>
   </section>
 
   <section class="card page" aria-labelledby="revTitle">
-    <h2 id="revTitle">复盘一页</h2>
+    <h2 id="revTitle">Daily review</h2>
     <div id="review"></div>
   </section>
 
-  <footer class="foot">数据只存在这台设备的浏览器里：录音在 IndexedDB，文字与复盘在 localStorage。</footer>
+  <footer class="foot">Your data never leaves this browser: recordings live in IndexedDB, text and reviews in localStorage.</footer>
 </main>
 
 <script src="echo-core.js"></script>
