@@ -364,10 +364,10 @@
       h('p', { class: 'rv-title' }, '[Review · ' + r.date + ']'),
       h('div', { class: 'rv-sec' }, "Today's three things"),
       ...itemInputs.map((inp, k) => h('div', { class: 'rv-row' }, h('span', { class: 'no' }, (k + 1) + '.'), inp)),
-      r.note ? h('p', { class: 'hint' }, '(' + r.note + ')') : null,
+      ...(r.note ? [h('p', { class: 'hint' }, '(' + r.note + ')')] : []),
       h('div', { class: 'rv-sec' }, "Tomorrow's one thing"),
       h('div', { class: 'rv-row' }, h('span', { class: 'no' }, '►'), tomorrow),
-      candidates.length ? h('div', { class: 'chips', 'aria-label': "Pick from that day's entries" }, candidates.map((c) => h('button', { type: 'button', onclick: () => { tomorrow.value = c; } }, c))) : null,
+      ...(candidates.length ? [h('div', { class: 'chips', 'aria-label': "Pick from that day's entries" }, candidates.map((c) => h('button', { type: 'button', onclick: () => { tomorrow.value = c; } }, c)))] : []),
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'solid', onclick: save }, 'Save changes'),
         S.confirmRegen
