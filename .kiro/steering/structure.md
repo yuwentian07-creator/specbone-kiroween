@@ -28,7 +28,7 @@
 
 - 根 `/.kiro` 与每个应用的 `apps/<app>/.kiro` 都必须完整入库，`.gitignore` 只许忽略 `node_modules`、临时导出与系统文件。
 - 每份 spec 三件套齐全（requirements.md / design.md / tasks.md）才算成立；半成品 spec 在 tasks.md 顶部标注 `状态：草稿`。
-- hooks 以 `.kiro.hook` 文件形式入库，文件名用 kebab-case 描述触发与动作，如 `spec-change-run-tests.kiro.hook`。
+- hooks 以 v1 schema 的 `.kiro/hooks/<kebab-case>.json` 入库（`version` + `hooks[]` + `trigger`/`matcher`/`action`），文件名描述触发与动作，如 `spec-change-run-tests.json`。v1 无手动触发类型，遗留的 `userTriggered` hook 保留 `.kiro.hook` 旧格式文件（如 `kiro-completeness-check.kiro.hook`）。
 - 骨架每次回改必须在 `.kiro/notes/iteration-log.md` 记一行：日期、暴露问题的应用与场景、改了什么、版本号。
 
 ## 命名与版本

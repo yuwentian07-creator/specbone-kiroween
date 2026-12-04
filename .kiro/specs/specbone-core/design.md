@@ -15,7 +15,7 @@ structure.md 把这批文件写齐并自检通过；后续两个应用的施工�
 | steering | `.kiro/steering/tech.md` | 技术契约、PBT 口径、禁止项 |
 | steering | `.kiro/steering/structure.md` | 目录规范、证据规范、命名与版本 |
 | 模板 | `.kiro/specs/_template/` | 新 spec 的三件套起点 |
-| hooks | `.kiro/hooks/spec-change-run-tests.kiro.hook` | spec 变更 → 跑对应应用测试 |
+| hooks | `.kiro/hooks/spec-change-run-tests.json` | spec 变更 → 跑对应应用测试 |
 | hooks | `.kiro/hooks/kiro-completeness-check.kiro.hook` | 提交前 `.kiro` 完整性自检 |
 | 日志 | `.kiro/notes/iteration-log.md` | 骨架回改留痕 |
 

@@ -1,6 +1,6 @@
 # SpecBone · 骨架工场
 
-**SpecBone v1.0** — 一副给「AI 施工」用的极简骨架模板：spec → steering → hooks → PBT。
+**SpecBone v1.1** — 一副给「AI 施工」用的极简骨架模板：spec → steering → hooks → PBT。
 
 > Kiroween 2026 · Skeleton Crew 类目作品。骨架本身就是产品：它沉淀一套让 AI 编程
 > 工具按同一规范长出应用的方法，并当场用自己长出两个完全不同的应用自证 versatility。
