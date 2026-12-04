@@ -1,31 +1,31 @@
-# Requirements — echo-recording（录音）
+# Requirements — echo-recording (Recording)
 
-## 概述
+## Overview
 
-EchoMemo 的录音入口：用户在浏览器里按住/点击录一段语音备忘，录音存本地，可回放、可删除。本 spec 只管录音的采集与本地保存，不管转写与复盘生成。
+EchoMemo's recording entry point: the user presses/clicks in the browser to record a voice memo; recordings are stored locally, can be played back, and can be deleted. This spec covers only recording capture and local storage — not transcription or review generation.
 
-## 需求
+## Requirements
 
-### 需求 1：录音采集
+### Requirement 1: Recording Capture
 
-**用户故事**：作为每日复盘的用户，我想要一键录下语音备忘，以便不用打字就能留素材。
+**User story**: As a daily-review user, I want to record a voice memo in one tap, so I can keep material without typing.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 用户点击录音按钮，THE SYSTEM SHALL 请求麦克风权限并在授权后开始录音，界面显示录音中状态与时长。
-2. WHEN 用户再次点击，THE SYSTEM SHALL 停止录音并把该段录音存入本地（IndexedDB，key 前缀 `echomemo:`），列表中立刻出现该条。
-3. IF 麦克风权限被拒或设备不支持 `MediaRecorder`，THEN THE SYSTEM SHALL 明示原因并提供「手动输入文字备忘」的降级入口，不许静默失败。
-4. WHEN 单段录音达到 5 分钟，THE SYSTEM SHALL 自动停止并保存，界面提示已达单段上限。
+1. WHEN the user clicks the record button, THE SYSTEM SHALL request microphone permission and, once granted, start recording, with the UI showing the recording state and elapsed time.
+2. WHEN the user clicks again, THE SYSTEM SHALL stop recording and save the clip locally (IndexedDB, key prefix `echomemo:`), and the entry SHALL appear in the list immediately.
+3. IF microphone permission is denied or the device does not support `MediaRecorder`, THEN THE SYSTEM SHALL clearly state the reason and offer the "type a text memo instead" fallback entry — never a silent failure.
+4. WHEN a single recording reaches 5 minutes, THE SYSTEM SHALL stop and save automatically, and the UI SHALL note that the per-clip limit was reached.
 
-### 需求 2：录音管理
+### Requirement 2: Recording Management
 
-**用户故事**：作为用户，我想要回放和删除自己的录音，以便确认与清理。
+**User story**: As a user, I want to play back and delete my recordings, so I can confirm and clean up.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 用户点击某条录音，THE SYSTEM SHALL 回放该段音频。
-2. WHEN 用户删除某条录音，THE SYSTEM SHALL 二次确认后从本地存储移除，该条关联的转写文本一并删除（转写归 echo-transcription，本 spec 只定义联动删除义务）。
+1. WHEN the user clicks a recording, THE SYSTEM SHALL play that audio back.
+2. WHEN the user deletes a recording, THE SYSTEM SHALL, after a second confirmation, remove it from local storage, and the transcript linked to it SHALL be deleted along with it (transcription belongs to echo-transcription; this spec only defines the linked-deletion obligation).
 
-## 不做清单
+## Not-Doing List
 
-- 不做云端同步、不做录音剪辑/降噪、不做多段合并。
+- No cloud sync, no audio editing/noise reduction, no merging of multiple clips.

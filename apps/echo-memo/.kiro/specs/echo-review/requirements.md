@@ -1,30 +1,30 @@
-# Requirements — echo-review（复盘生成）
+# Requirements — echo-review (Review Generation)
 
-## 概述
+## Overview
 
-按骨架 steering 里的复盘模板，把某一天的全部文字备忘整理成一页复盘：「今日三件事＋明日一件事」，按日翻页查看。模板是纯本地规则整理，不依赖任何 AI 接口——这是有意的取舍：离线可用、结果稳定可测。
+Using the review template from the skeleton steering, it turns all of one day's text memos into a single review page: "today's three things + tomorrow's one thing," browsable day by day. The template is pure local rule-based organization and depends on no AI API — a deliberate trade-off: it works offline, and its results are stable and testable.
 
-## 需求
+## Requirements
 
-### 需求 1：复盘生成
+### Requirement 1: Review Generation
 
-**用户故事**：作为用户，我想要睡前一键把今天的碎备忘变成一页复盘，以便快速回顾并定下明天最重要的一件事。
+**User story**: As a user, I want to turn today's scattered memos into one review page with a single tap before bed, so I can look back quickly and set tomorrow's most important thing.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 用户对某一天点击「生成复盘」，THE SYSTEM SHALL 汇总该日全部文本备忘，按模板输出复盘页：今日三件事（取当日条目按时间序前三类要点）、明日一件事（用户从条目中选定或手动填写）。
-2. IF 当日条目不足三件，THEN THE SYSTEM SHALL 以占位行补齐结构并标注「今日只记了 N 件」，不许报错或结构缺失。
-3. IF 当日没有任何条目，THEN THE SYSTEM SHALL 生成一页空复盘（含日期与引导文案），不许崩。
-4. WHEN 用户改选「明日一件事」或编辑复盘文本，THE SYSTEM SHALL 保存修改，再次打开该日时呈现修改后版本。
+1. WHEN the user clicks "Generate review" for a day, THE SYSTEM SHALL gather all of that day's text memos and output a review page per the template: today's three things (the first three key points of the day's entries in time order) and tomorrow's one thing (chosen by the user from the entries, or typed in manually).
+2. IF the day has fewer than three entries, THEN THE SYSTEM SHALL fill the structure with placeholder lines and note "only N entries recorded today" — no errors, no missing structure.
+3. IF the day has no entries at all, THEN THE SYSTEM SHALL generate an empty review page (with the date and guidance copy) — no crash.
+4. WHEN the user re-selects "tomorrow's one thing" or edits the review text, THE SYSTEM SHALL save the change, and reopening that day shows the edited version.
 
-### 需求 2：按日翻页
+### Requirement 2: Day-by-Day Browsing
 
-**用户故事**：作为用户，我想要翻看往日复盘，以便看到连续性。
+**User story**: As a user, I want to page through past reviews, so I can see the continuity.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. THE SYSTEM SHALL 提供按日历/前后翻页浏览历史复盘，日期与生成时一致，数据只存本地（key 前缀 `echomemo:review:`）。
+1. THE SYSTEM SHALL offer calendar / previous-next-day browsing of historical reviews, with dates matching generation time, and data stored only locally (key prefix `echomemo:review:`).
 
-## 不做清单
+## Not-Doing List
 
-- 不做 AI 摘要/润色、不做周报月报聚合、不做分享导出。
+- No AI summarization/polishing, no weekly/monthly report aggregation, no sharing/export.

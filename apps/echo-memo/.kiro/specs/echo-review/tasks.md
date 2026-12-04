@@ -1,12 +1,12 @@
 # Tasks — echo-review
 
-> 状态：已施工完成
+> Status: build complete
 
-- [x] 1. 复盘模板与生成逻辑（条目汇总、要点行、三件/明日结构）
-  - 对应：需求 1 / 验收 1.1、1.2、1.3
-- [x] 2. 复盘页编辑与保存（明日一件事改选、文本编辑）
-  - 对应：需求 1 / 验收 1.4
-- [x] 3. 按日翻页浏览
-  - 对应：需求 2 / 验收 2.1
-- [x] 4. PBT：输出结构恒定 property（0 条/1 条/大量条目/空文本/超长文本全覆盖）落测试并跑通
-  - 对应：design「正确性性质」
+- [x] 1. Review template and generation logic (entry gathering, key-point lines, three-things/tomorrow structure)
+  - Covers: Requirement 1 / Acceptance 1.1, 1.2, 1.3
+- [x] 2. Review page editing and saving (re-selecting tomorrow's one thing, text editing)
+  - Covers: Requirement 1 / Acceptance 1.4
+- [x] 3. Day-by-day browsing
+  - Covers: Requirement 2 / Acceptance 2.1
+- [x] 4. PBT: constant output structure property (covering 0 entries / 1 entry / many entries / empty text / very long text) landed as tests and passing
+  - Covers: design's "Correctness Properties"

@@ -1,16 +1,1 @@
-{
-  "version": "v1",
-  "hooks": [
-    {
-      "name": "Spec 变更跑测试",
-      "description": "任一应用的 spec 文件被编辑后，提示并运行该应用的测试，测试不过不许继续施工。",
-      "trigger": "PostFileSave",
-      "matcher": "(^|/)(apps/[^/]+/)?\\.kiro/specs/.+\\.md$",
-      "enabled": true,
-      "action": {
-        "type": "agent",
-        "prompt": "刚有 spec 文件被修改。判断它属于哪个应用（apps/echo-memo 或 apps/pixel-patch，或根骨架），运行该应用的测试（应用目录下的 tests.html 对应测试脚本，或该应用 spec tasks 中标注的测试命令）。把测试结果如实报出来：通过了哪些、失败了哪些；有失败先停下报告，不要继续写实现代码。"
-      }
-    }
-  ]
-}
+{"hooks":[{"action":{"prompt":"A spec file was just modified. Determine which app it belongs to (apps/echo-memo or apps/pixel-patch, or the root skeleton), and run that app's tests (the test script corresponding to tests.html in the app directory, or the test command noted in that app's spec tasks). Report the test results honestly: which passed, which failed; if anything failed, stop and report first — do not continue writing implementation code.","type":"agent"},"description":"After a spec file of any app is edited, prompt for and run that app's tests; if the tests fail, building must not continue.","enabled":true,"matcher":"(^|/)(apps/[^/]+/)?\\.kiro/specs/.+\\.md$","name":"Run tests on spec change","trigger":"PostFileSave"}],"version":"v1"}

@@ -1,10 +1,10 @@
 # Tasks — patch-save
 
-> 状态：已施工完成
+> Status: build complete
 
-- [x] 1. 存档读写层（save/load/初始状态/updatedAt 维护）
-  - 对应：需求 1 / 验收 1.1、1.2、1.3
-- [x] 2. 三段校验与损坏恢复（备份坏档＋明示重开）
-  - 对应：需求 2 / 验收 2.1
-- [x] 3. PBT：往返一致性、损坏不崩两条 property 落测试并跑通
-  - 对应：design「正确性性质」
+- [x] 1. Save read/write layer (save/load/initial state/updatedAt maintenance)
+  - Covers: Requirement 1 / Acceptance 1.1, 1.2, 1.3
+- [x] 2. Three-stage validation and corruption recovery (back up the corrupt save + clearly announce the restart)
+  - Covers: Requirement 2 / Acceptance 2.1
+- [x] 3. PBT: round-trip consistency and corruption-never-crashes properties landed as tests and passing
+  - Covers: design's "Correctness Properties"

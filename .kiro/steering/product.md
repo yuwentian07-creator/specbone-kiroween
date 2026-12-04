@@ -1,31 +1,29 @@
-# SpecBone — 产品 steering
+# SpecBone — Product Steering
 
-## 产品定义
+## Product Definition
 
-SpecBone 是一副给「AI 施工」用的极简骨架模板：一套 spec → steering → hooks → PBT 的工作规范，
-加一份可直接 fork 的目录脚手架。它的产品本体就是方法论本身——任何人 fork 这副骨架，
-应该能在一天内按同一套流程长出一个结构一致、可维护的应用。
+SpecBone is a minimal skeleton template for "AI-built" development: a working discipline of spec → steering → hooks → PBT, plus a ready-to-fork directory scaffold. The product itself is the methodology — anyone who forks this skeleton should be able to grow a structurally consistent, maintainable app within a day by following the same process.
 
-骨架当场用自己长出两个应用自证（Kiroween 2026 · Skeleton Crew 类目硬要求）：
+The skeleton proves itself on the spot by growing two apps (a hard requirement of the Kiroween 2026 · Skeleton Crew category):
 
-- `apps/echo-memo/`《回声备忘 EchoMemo》：语音复盘工具（录音 → 转写 → 每日复盘页）。
-- `apps/pixel-patch/`《像素农场 PixelPatch》：挂机种田小游戏（播种/生长/收获＋离线收益）。
+- `apps/echo-memo/` — *EchoMemo*: a voice review tool (recording → transcription → daily review page).
+- `apps/pixel-patch/` — *PixelPatch*: an idle farming mini-game (planting/growth/harvest + offline earnings).
 
-## 骨架设计原则（硬约束，条条要有实际约束效果）
+## Skeleton Design Principles (hard constraints — every one must actually bite)
 
-1. **极简优先**：骨架只沉淀被两个应用都验证过的规范；只服务单个应用的规则写进该应用自己的 steering，不许上提为骨架规则。
-2. **每条 steering 必须可检查**：写不出检查方法的条文不许写进 steering。检查方式只有三种：grep 可验、测试可验、演示可验。
-3. **spec 先行、代码随后**：任何功能先有 spec（requirements → design → tasks）才许施工；spec 与实现冲突时先改 spec 再改代码，commit 里留痕。
-4. **证据即产品**：`/.kiro` 不是施工副产品，是交付物本体。任何提交不得让 `.kiro` 缺项（见 hooks 的完整性自检）。
-5. **零构建、零后端**：骨架与两应用一律纯静态（HTML/CSS/JS 单文件或少量文件），浏览器打开即跑；数据只存本地（localStorage / IndexedDB），不许引入服务器与账号体系。
-6. **砍功能纪律**：超出各 spec 的 MVP 清单的功能一律不做；想加功能先改 spec 并在迭代日志里记一笔理由。
+1. **Minimal first**: the skeleton only keeps rules that both apps have validated; a rule that serves a single app belongs in that app's own steering and must never be promoted to a skeleton rule.
+2. **Every steering rule must be checkable**: if you cannot write down how to check it, it does not go into steering. There are only three kinds of checks: grep-verifiable, test-verifiable, demo-verifiable.
+3. **Spec first, code second**: no feature gets built before its spec exists (requirements → design → tasks); when spec and implementation disagree, fix the spec first, then the code, and leave a trace in the commit.
+4. **Evidence is the product**: `/.kiro` is not a by-product of the build — it is the deliverable itself. No commit may leave `.kiro` incomplete (see the completeness self-check in hooks).
+5. **Zero build, zero backend**: the skeleton and both apps are purely static (a single HTML/CSS/JS file or a few files), opened in a browser and they run; data lives only locally (localStorage / IndexedDB) — no servers, no account systems.
+6. **Feature-cutting discipline**: anything beyond each spec's MVP list does not get built; to add a feature, amend the spec first and record the reason in the iteration log.
 
-## 目标用户与成功标准
+## Target Users and Success Criteria
 
-- 用户：用 AI 编程工具做独立产品的开发者。
-- 成功标准：fork 者不看源码、只读根 README 与本 steering，就能说清骨架的流程，并能按 spec 模板起一个新应用的第一份 spec。
+- Users: developers building indie products with AI coding tools.
+- Success criteria: a forker who never reads the source — only the root README and this steering — can explain the skeleton's process and can start the first spec of a new app from the spec template.
 
-## 非目标
+## Non-Goals
 
-- 不做通用框架/运行时代码库（骨架是规范与脚手架，不是 SDK）。
-- 不做多应用共享的业务代码；两应用除设计语言外零代码共享，共享即证明骨架规范有漏。
+- Not a general framework/runtime codebase (the skeleton is discipline plus scaffold, not an SDK).
+- No shared business code between the two apps; beyond the design language the two apps share zero code — sharing would prove the skeleton's rules have a hole.

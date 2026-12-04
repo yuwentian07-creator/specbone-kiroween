@@ -1,30 +1,30 @@
-# Requirements — patch-loop（种田循环）
+# Requirements — patch-loop (Farming Loop)
 
-## 概述
+## Overview
 
-PixelPatch 的核心循环：播种 → 生长 → 收获 → 换金币 → 再播种。一块 4×4 田地，像素风呈现，单机即玩。本 spec 只管在线时的循环，不管离线收益（patch-offline）与存档（patch-save）。
+PixelPatch's core loop: plant → grow → harvest → coins → plant again. One 4×4 field, pixel-art presentation, playable standalone. This spec covers only the while-you're-here loop — not offline earnings (patch-offline) or saving (patch-save).
 
-## 需求
+## Requirements
 
-### 需求 1：播种与生长
+### Requirement 1: Planting and Growth
 
-**用户故事**：作为玩家，我想要点一块空地就种下种子、看着它长大，以便有挂机种田的期待感。
+**User story**: As a player, I want to tap an empty plot to plant a seed and watch it grow, so I get that idle-farming anticipation.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 玩家点击空格且金币 ≥ 种子价，THE SYSTEM SHALL 扣金币、种下作物并显示幼苗阶段像素图。
-2. THE SYSTEM SHALL 使作物按固定时长经历幼苗 → 成长 → 成熟三阶段（首版作物：萝卜 60 秒成熟），阶段切换时画面同步更新。
-3. IF 金币不足，THEN THE SYSTEM SHALL 提示金币不足，不扣币不播种。
+1. WHEN the player clicks an empty plot and coins ≥ the seed price, THE SYSTEM SHALL deduct the coins, plant the crop, and show the seedling-stage pixel art.
+2. THE SYSTEM SHALL move each crop through three stages over a fixed duration — seedling → growing → mature (first crop: radish, matures in 60 seconds) — and the picture SHALL update as stages change.
+3. IF coins are insufficient, THEN THE SYSTEM SHALL show a not-enough-coins notice — no deduction, no planting.
 
-### 需求 2：收获
+### Requirement 2: Harvest
 
-**用户故事**：作为玩家，我想要点成熟作物就收获换金币，以便循环滚起来。
+**User story**: As a player, I want to tap a mature crop to harvest it for coins, so the loop keeps rolling.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 玩家点击成熟作物，THE SYSTEM SHALL 收获、金币按该作物售价增加、地块回到空格。
-2. WHEN 玩家点击未成熟作物，THE SYSTEM SHALL 显示剩余成熟时间，不许提前收获。
+1. WHEN the player clicks a mature crop, THE SYSTEM SHALL harvest it, increase coins by that crop's sell price, and return the plot to empty.
+2. WHEN the player clicks an immature crop, THE SYSTEM SHALL show the remaining time to maturity — no early harvest.
 
-## 不做清单
+## Not-Doing List
 
-- 首版只有一种作物；不做浇水/施肥/天气/虫害；不做商店与多地块解锁（验证循环成立后再以新 spec 扩）。
+- Only one crop in the first version; no watering/fertilizing/weather/pests; no shop or multi-field unlocks (extend via a new spec once the loop is proven).

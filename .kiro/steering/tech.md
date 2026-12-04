@@ -1,28 +1,28 @@
-# SpecBone — 技术 steering
+# SpecBone — Tech Steering
 
-## 技术栈契约
+## Tech Stack Contract
 
-- **形态**：纯静态 Web。每个应用是一个可直接用浏览器打开的 `index.html`（可拆少量同目录 `.js`/`.css` 文件），无构建步骤、无打包器、无框架运行时。
-- **语言**：原生 HTML/CSS/JavaScript（ES2022）。不许引入 npm 依赖；确需第三方库时只许单文件 CDN 引入并在该应用 spec 的 design 里写明理由与降级方案。
-- **存储**：只用浏览器本地存储。键值与简单状态用 `localStorage`；录音等二进制用 `IndexedDB`。所有存储 key 必须带应用前缀（`echomemo:` / `pixelpatch:`）。
-- **音频（EchoMemo）**：录音用 `MediaRecorder`；转写优先用浏览器内置 `webkitSpeechRecognition`/`SpeechRecognition`，不可用时降级为「手动补录文字」路径，降级必须在 UI 明示，不许静默失败。
-- **时间（PixelPatch）**：离线收益一律以「上次存档时间戳」与当前时间差计算，禁止用定时器累计冒充离线收益；系统时间回拨时收益按 0 计（见 PBT 规范）。
+- **Form**: pure static web. Each app is an `index.html` that opens directly in a browser (it may split out a few same-directory `.js`/`.css` files) — no build step, no bundler, no framework runtime.
+- **Language**: vanilla HTML/CSS/JavaScript (ES2022). No npm dependencies; if a third-party library is truly needed, it may only be a single-file CDN include, and the app's spec design must state the reason and the fallback plan.
+- **Storage**: browser-local storage only. Key-value data and simple state use `localStorage`; binary data such as recordings uses `IndexedDB`. Every storage key must carry the app prefix (`echomemo:` / `pixelpatch:`).
+- **Audio (EchoMemo)**: recording uses `MediaRecorder`; transcription prefers the browser's built-in `webkitSpeechRecognition`/`SpeechRecognition`, and when unavailable it degrades to a "type it in manually" path — the degradation must be shown in the UI, never a silent failure.
+- **Time (PixelPatch)**: offline earnings are always computed from the difference between the last save timestamp and the current time; timers must never be used to fake offline earnings; if the system clock moves backwards, earnings count as 0 (see the PBT rules).
 
-## 质量规范
+## Quality Rules
 
-- **PBT（property-based testing）**：每个应用至少一条核心 property 落成可跑的测试：
-  - EchoMemo：复盘模板输出结构恒定（任意条数的当日条目 → 输出恒含「三件事/明日一件事」结构，缺项以占位行补齐不许崩）。
-  - PixelPatch：离线收益对任意离线时长（0 秒 ~ 365 天、含时间回拨）恒 ≥ 0、恒 ≤ 理论上限、不溢出。
-- **测试形态**：零依赖的单文件测试页（`tests.html`）或 Node 脚本，能在提交前由 hook 触发或手动一键跑完；测试失败不许提交。
-- **错误处理**：所有用户可见的失败都要有明确提示与恢复路径；不许出现白屏与无声失败。
+- **PBT (property-based testing)**: each app must land at least one core property as a runnable test:
+  - EchoMemo: the review template's output structure is constant (any number of entries for the day → the output always contains the "three things / tomorrow's one thing" structure, with placeholder lines filling gaps instead of crashing).
+  - PixelPatch: offline earnings, for any offline duration (0 seconds to 365 days, including clock rollback), are always ≥ 0, always ≤ the theoretical cap, and never overflow.
+- **Test form**: a zero-dependency single-file test page (`tests.html`) or a Node script, runnable before commit via a hook trigger or one manual click/command; a failing test blocks the commit.
+- **Error handling**: every user-visible failure must have a clear message and a recovery path; no white screens, no silent failures.
 
-## 设计语言（两应用共用，只共享语言不共享代码）
+## Design Language (shared by both apps — language only, never code)
 
-- 纸感底色＋墨色文字＋一处朱砂点缀；标题衬线、正文无衬线；控件大圆角、留白充足。
-- 两应用在同一语言下呈现不同气质：EchoMemo 偏手账，PixelPatch 偏像素田园。
+- Paper-toned background + ink-colored text + one vermilion accent; serif headings, sans-serif body; generously rounded controls, plenty of whitespace.
+- Under the same language the two apps take different moods: EchoMemo leans journal-like, PixelPatch leans pixel-pastoral.
 
-## 禁止项
+## Prohibitions
 
-- 禁止把 `.kiro` 写进 `.gitignore`（类目硬要求，hook 自检）。
-- 禁止后端、账号、远程数据库、分析统计 SDK。
-- 禁止把两个应用的代码互相 import。
+- Never add `.kiro` to `.gitignore` (a hard category requirement, self-checked by a hook).
+- No backends, accounts, remote databases, or analytics SDKs.
+- The two apps must never import each other's code.

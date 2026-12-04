@@ -1,30 +1,30 @@
-# Requirements — echo-transcription（转写）
+# Requirements — echo-transcription (Transcription)
 
-## 概述
+## Overview
 
-把 echo-recording 的录音变成可编辑的文字备忘。优先浏览器内置语音识别；不可用时走手动补录。本 spec 只管「音频 → 文本」与文本的编辑保存，不管复盘生成。
+Turns echo-recording's recordings into editable text memos. The browser's built-in speech recognition is preferred; when unavailable, the user types the text in manually. This spec covers only "audio → text" and editing/saving that text — not review generation.
 
-## 需求
+## Requirements
 
-### 需求 1：转写
+### Requirement 1: Transcription
 
-**用户故事**：作为用户，我想要录完就能看到文字稿，以便复盘时直接用文字。
+**User story**: As a user, I want to see a transcript as soon as I finish recording, so the review can use text directly.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 录音保存完成且浏览器支持 `SpeechRecognition`，THE SYSTEM SHALL 自动对该段发起转写并实时显示 interim 结果，结束后把定稿文本与录音关联保存。
-2. IF 浏览器不支持语音识别或识别报错，THEN THE SYSTEM SHALL 在该条上标注「需手动补录」并提供文本框，用户输入后同样关联保存。
-3. WHEN 转写进行中用户离开页面，THE SYSTEM SHALL 保留已定稿部分，不丢失。
+1. WHEN a recording has been saved and the browser supports `SpeechRecognition`, THE SYSTEM SHALL automatically start transcription for that clip and show interim results live; when finished, it SHALL save the final text linked to the recording.
+2. IF the browser does not support speech recognition or recognition errors out, THEN THE SYSTEM SHALL mark that entry "needs manual entry" and provide a text box; text the user types is saved with the same linkage.
+3. WHEN the user leaves the page while transcription is in progress, THE SYSTEM SHALL keep the already-finalized portion — nothing is lost.
 
-### 需求 2：文本编辑
+### Requirement 2: Text Editing
 
-**用户故事**：作为用户，我想要改转写里的错字，以便复盘内容准确。
+**User story**: As a user, I want to fix mistakes in the transcript, so the review content is accurate.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 用户编辑某条文本并保存，THE SYSTEM SHALL 更新关联文本，复盘生成（echo-review）读取的永远是最新文本。
-2. THE SYSTEM SHALL 保留文本的最后修改时间并在条目上显示。
+1. WHEN the user edits a text entry and saves, THE SYSTEM SHALL update the linked text, and review generation (echo-review) always reads the latest text.
+2. THE SYSTEM SHALL keep each text's last-modified time and display it on the entry.
 
-## 不做清单
+## Not-Doing List
 
-- 不做云端识别 API、不做说话人分离、不做多语言混识别优化（识别语言固定跟随浏览器/用户设置）。
+- No cloud recognition APIs, no speaker diarization, no mixed-language recognition optimization (recognition language follows the browser/user setting).

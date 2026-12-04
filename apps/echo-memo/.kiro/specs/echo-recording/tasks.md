@@ -1,14 +1,14 @@
 # Tasks — echo-recording
 
-> 状态：已施工完成
+> Status: build complete
 
-- [x] 1. 录音 UI 与状态机（待机/录音中/已保存），含 5 分钟自动停
-  - 对应：需求 1 / 验收 1.1、1.4
-- [x] 2. IndexedDB 存储层（save/list/delete/getURL）与 `echomemo:` 前缀
-  - 对应：需求 1 / 验收 1.2；需求 2
-- [x] 3. 降级路径：权限拒绝/不支持时切换文字备忘入口
-  - 对应：需求 1 / 验收 1.3
-- [x] 4. 回放与删除（含二次确认与转写联动删除的接口预留）
-  - 对应：需求 2 / 验收 2.1、2.2
-- [x] 5. PBT：保存-读取一致性、删除完备性两条 property 落测试并跑通
-  - 对应：design「正确性性质」
+- [x] 1. Recording UI and state machine (idle / recording / saved), including the 5-minute auto-stop
+  - Covers: Requirement 1 / Acceptance 1.1, 1.4
+- [x] 2. IndexedDB storage layer (save/list/delete/getURL) with the `echomemo:` prefix
+  - Covers: Requirement 1 / Acceptance 1.2; Requirement 2
+- [x] 3. Fallback path: switch to the text-memo entry when permission is denied or recording is unsupported
+  - Covers: Requirement 1 / Acceptance 1.3
+- [x] 4. Playback and deletion (with second confirmation and a reserved interface for linked transcript deletion)
+  - Covers: Requirement 2 / Acceptance 2.1, 2.2
+- [x] 5. PBT: land the save–read consistency and deletion completeness properties as tests and get them passing
+  - Covers: design's "Correctness Properties"

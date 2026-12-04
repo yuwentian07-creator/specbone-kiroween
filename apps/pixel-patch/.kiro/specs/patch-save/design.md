@@ -1,16 +1,14 @@
 # Design — patch-save
 
-## 方案概述
+## Approach Overview
 
-单一存档对象 `{version, coins, plots[16], updatedAt}` 整体序列化写 localStorage。
-读档走三段校验：JSON 可解析 → version 匹配 → 关键字段类型正确；任一段失败走损坏恢复路径。
-version 首版为 1，结构变更时升 version 并在本文件补迁移说明（首版无迁移）。
+A single save object `{version, coins, plots[16], updatedAt}` is serialized as a whole into localStorage. Loading runs a three-stage validation: JSON parses → version matches → key field types are correct; failure at any stage takes the corruption-recovery path. The first version is version 1; when the structure changes, bump the version and add migration notes to this file (the first version has no migration).
 
-## 正确性性质（PBT）
+## Correctness Properties (PBT)
 
-- 往返一致性：任意合法状态对象 save → load 后与原对象深度相等（时间戳字段除外，updatedAt 允许被刷新）。
-- 损坏不崩：任意字节串写入存档 key 后 load，必走恢复路径并产出初始状态，不抛异常。
+- Round-trip consistency: any valid state object, after save → load, is deep-equal to the original (timestamp fields excepted — updatedAt may be refreshed).
+- Corruption never crashes: writing any byte string into the save key and then loading always takes the recovery path and produces the initial state, never throws.
 
-## 错误处理与降级
+## Error Handling and Degradation
 
-- localStorage 配额/不可用（隐私模式）：提示「本设备无法保存进度」，游戏可玩但不承诺持久化。
+- localStorage over quota / unavailable (private mode): show "this device cannot save progress" — the game stays playable but persistence is not promised.

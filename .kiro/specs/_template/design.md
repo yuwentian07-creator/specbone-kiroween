@@ -1,23 +1,23 @@
-# Design — <spec 名>
+# Design — <spec name>
 
-> 对应 requirements.md。只写设计决策与接口，不写逐行实现。
+> Companion to requirements.md. Design decisions and interfaces only — no line-by-line implementation.
 
-## 方案概述
+## Approach Overview
 
-<一段话：怎么实现，关键取舍是什么，为什么不选另一条路。>
+<One paragraph: how it will be implemented, what the key trade-offs are, and why the other road was not taken.>
 
-## 数据与状态
+## Data and State
 
-- 数据结构、存储位置与 key 命名、状态流转（文字或简单状态图）。
+- Data structures, storage locations and key naming, state transitions (text or a simple state diagram).
 
-## 接口与模块边界
+## Interfaces and Module Boundaries
 
-- 模块划分、对外接口、与骨架 steering（tech/structure）的契合点。
+- Module split, external interfaces, and where it fits the skeleton steering (tech/structure).
 
-## 正确性性质（PBT）
+## Correctness Properties (PBT)
 
-- 本功能要守的 property（输入空间、不变量、边界），对应 tests 的条目编号。
+- The properties this feature must hold (input space, invariants, boundaries), mapped to the test entry numbers.
 
-## 错误处理与降级
+## Error Handling and Degradation
 
-- 每个失败路径的用户可见行为。
+- The user-visible behavior of every failure path.

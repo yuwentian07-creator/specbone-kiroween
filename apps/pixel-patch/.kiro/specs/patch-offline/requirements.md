@@ -1,30 +1,30 @@
-# Requirements — patch-offline（离线收益）
+# Requirements — patch-offline (Offline Earnings)
 
-## 概述
+## Overview
 
-玩家关掉页面再回来时，按离开时长结算：离线期间已种作物继续生长至成熟（成熟后停住，不自动收获）；本 spec 定义这段时间结算，是全游戏最容易出 bug 的一处，故单独立 spec 并配 PBT。
+When the player closes the page and comes back, settlement is based on the time away: crops planted keep growing to maturity while offline (and stop at maturity — no auto-harvest). This spec defines that time settlement; it is the most bug-prone spot in the whole game, so it gets its own spec with PBT.
 
-## 需求
+## Requirements
 
-### 需求 1：离线生长结算
+### Requirement 1: Offline Growth Settlement
 
-**用户故事**：作为玩家，我想要关掉游戏再回来时作物照样长好，以便挂机感成立。
+**User story**: As a player, I want my crops to be grown when I come back to the game, so the idle feel holds up.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 玩家重新打开游戏，THE SYSTEM SHALL 以存档的 `updatedAt` 与当前时间的差，逐格推进作物阶段：离线时长达到成熟点的格子变为成熟，未达的按比例停在对应阶段。
-2. THE SYSTEM SHALL 只推进阶段、不自动收获、不产生额外金币（离线收益＝「回来就能收」，不是凭空发币）。
-3. IF 当前时间早于存档时间（系统时间回拨），THEN THE SYSTEM SHALL 按离线时长 0 结算，不许出现负时长、阶段倒退或报错。
-4. IF 离线时长极长（> 365 天），THEN THE SYSTEM SHALL 正常结算为全部成熟，不许溢出或卡死。
+1. WHEN the player reopens the game, THE SYSTEM SHALL use the difference between the saved `updatedAt` and the current time to advance each plot's stage: plots whose offline duration reaches the maturity point become mature; the rest stop at the proportional stage.
+2. THE SYSTEM SHALL only advance stages — no auto-harvest, no extra coins (offline earnings mean "ready to harvest when you're back," not coins from thin air).
+3. IF the current time is earlier than the saved time (system clock rollback), THEN THE SYSTEM SHALL settle with an offline duration of 0 — no negative durations, no stage regressions, no errors.
+4. IF the offline duration is extremely long (> 365 days), THEN THE SYSTEM SHALL settle normally to fully mature — no overflow, no freeze.
 
-### 需求 2：结算可见
+### Requirement 2: Visible Settlement
 
-**用户故事**：作为玩家，我想要回来时看到「你不在时发生了什么」，以便有收获感。
+**User story**: As a player, I want to see "what happened while you were away" when I return, so it feels rewarding.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 离线结算使至少一格成熟，THE SYSTEM SHALL 弹出一行小结（如「离开的 3 小时里，5 块萝卜熟了」）；无变化时不打扰。
+1. WHEN offline settlement ripens at least one plot, THE SYSTEM SHALL show a one-line summary (e.g. "While you were away for 3 hours, 5 radish plots ripened"); when nothing changed, it does not disturb the player.
 
-## 不做清单
+## Not-Doing List
 
-- 不做离线自动收获/自动播种；不做离线惩罚（不枯萎）。
+- No offline auto-harvest/auto-planting; no offline penalties (no withering).

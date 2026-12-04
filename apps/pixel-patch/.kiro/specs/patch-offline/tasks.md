@@ -1,12 +1,12 @@
 # Tasks — patch-offline
 
-> 状态：已施工完成
+> Status: build complete
 
-- [x] 1. 纯函数 settle(state, now) 实现（逐格阶段推进、金币不动）
-  - 对应：需求 1 / 验收 1.1、1.2
-- [x] 2. 回拨与极长离线两个边界分支
-  - 对应：需求 1 / 验收 1.3、1.4
-- [x] 3. 回归小结 UI（一行提示，仅有新成熟时出现）
-  - 对应：需求 2 / 验收 2.1
-- [x] 4. PBT：全域时间输入＋幂等两条 property 落测试并跑通
-  - 对应：design「正确性性质」
+- [x] 1. Pure-function settle(state, now) implementation (per-plot stage advancement, coins untouched)
+  - Covers: Requirement 1 / Acceptance 1.1, 1.2
+- [x] 2. The two boundary branches: clock rollback and extremely long offline durations
+  - Covers: Requirement 1 / Acceptance 1.3, 1.4
+- [x] 3. Return summary UI (one-line notice, only when something newly ripened)
+  - Covers: Requirement 2 / Acceptance 2.1
+- [x] 4. PBT: full-range time inputs + idempotence properties landed as tests and passing
+  - Covers: design's "Correctness Properties"

@@ -1,20 +1,17 @@
 # Design — echo-review
 
-## 方案概述
+## Approach Overview
 
-复盘模板是确定性规则：取当日文本条目 → 按时间排序 → 以条目首句为要点行，取前三 →
-「今日三件事」；「明日一件事」默认取最后一条条目中用户标记（条目编辑时可打 ★）的一件，
-无标记时留空待填。模板结构写死在代码常量里，任何输入都产出同一结构——这是 PBT 可验的前提。
+The review template is a deterministic rule: take the day's text entries → sort by time → use each entry's first sentence as a key-point line, take the first three → "today's three things"; "tomorrow's one thing" defaults to the one item the user starred in the last entry (entries can be given a ★ while editing), and is left blank to fill when nothing is starred. The template structure is hard-coded as a code constant, so any input produces the same structure — the precondition for the PBT check.
 
-## 数据
+## Data
 
-- 复盘记录：date、items[3]、tomorrow、editedByUser、updatedAt；存 localStorage `echomemo:review:<date>`。
+- Review record: date, items[3], tomorrow, editedByUser, updatedAt; stored in localStorage at `echomemo:review:<date>`.
 
-## 正确性性质（PBT，骨架 tech steering 指定的本应用必备 property）
+## Correctness Properties (PBT — this app's required property, designated by the skeleton tech steering)
 
-- 输出结构恒定：对任意条目集合（0 条 ~ 任意多条、任意文本含空串与超长文本），
-  生成结果恒含且仅含「三件事＋明日一件事」结构，三件事恒为 3 行（不足占位）、不抛异常。
+- Constant output structure: for any set of entries (0 to arbitrarily many, any text including empty strings and very long text), the generated result always contains exactly the "three things + tomorrow's one thing" structure, the three things are always 3 lines (placeholders when short), and it never throws.
 
-## 错误处理与降级
+## Error Handling and Degradation
 
-- 存储写入失败（配额）：提示并保留内存中的当前页，不静默丢失。
+- Storage write failure (quota): show a notice and keep the current page in memory — no silent loss.

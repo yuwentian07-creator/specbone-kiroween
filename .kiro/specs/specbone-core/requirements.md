@@ -1,50 +1,49 @@
-# Requirements — specbone-core（骨架本体）
+# Requirements — specbone-core (the skeleton itself)
 
-## 概述
+## Overview
 
-SpecBone 骨架本体：把「spec → steering → hooks → PBT」的施工规范沉淀成一套可 fork 的
-目录脚手架＋模板文件。本 spec 只管骨架自身，不含两个应用的功能（各自 spec 另立）。
+The SpecBone skeleton itself: it distills the "spec → steering → hooks → PBT" build discipline into a forkable directory scaffold plus template files. This spec covers only the skeleton itself — not the two apps' features (those get their own specs).
 
-## 需求
+## Requirements
 
-### 需求 1：脚手架结构
+### Requirement 1: Scaffold Structure
 
-**用户故事**：作为 fork 骨架的开发者，我想要一套现成的目录与模板，以便开箱就按规范起第一个应用。
+**User story**: As a developer forking the skeleton, I want a ready-made directory layout and templates, so I can start my first app by the rules right out of the box.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 开发者 clone 仓库，THE SYSTEM SHALL 呈现 structure.md 规定的完整目录（根 `.kiro` 三件套 steering、spec 模板、hooks、notes；`apps/` 下两个应用文件夹各带自己的 `.kiro`）。
-2. WHEN 开发者要起新应用，THE SYSTEM SHALL 提供可复制的 spec 模板（requirements/design/tasks 三件套）与应用文件夹骨架，复制后改名即可开工。
-3. IF 开发者检查 `.gitignore`，THEN 其中 SHALL 不出现 `.kiro` 或任何会忽略 `.kiro` 内容的规则。
+1. WHEN a developer clones the repo, THE SYSTEM SHALL present the complete directory layout defined in structure.md (the root `.kiro` with its steering trio, spec template, hooks, notes; and two app folders under `apps/`, each carrying its own `.kiro`).
+2. WHEN a developer wants to start a new app, THE SYSTEM SHALL provide a copyable spec template (the requirements/design/tasks trio) and an app folder skeleton — copy, rename, and work can start.
+3. IF a developer inspects `.gitignore`, THEN it SHALL NOT contain `.kiro` or any rule that would ignore `.kiro` content.
 
-### 需求 2：通用 hooks
+### Requirement 2: Shared Hooks
 
-**用户故事**：作为骨架使用者，我想要两条自动化守门 hook，以便 spec 变更有人跑测试、提交前有人查证据完整性。
+**User story**: As a skeleton user, I want two automated gatekeeper hooks, so that spec changes get tests run and evidence completeness gets checked before a commit.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN 任一应用的 spec 文件被修改，THE SYSTEM SHALL 触发 hook 提示/执行该应用的测试。
-2. WHEN 开发者准备提交，THE SYSTEM SHALL 提供 `.kiro` 完整性自检 hook：根与两应用的 steering/specs/hooks 缺项时明确报出缺哪一项。
+1. WHEN a spec file of any app is modified, THE SYSTEM SHALL trigger a hook that prompts for / runs that app's tests.
+2. WHEN a developer is about to commit, THE SYSTEM SHALL provide a `.kiro` completeness self-check hook that clearly reports which item is missing across the root and both apps' steering/specs/hooks.
 
-### 需求 3：PBT 规范
+### Requirement 3: PBT Discipline
 
-**用户故事**：作为骨架使用者，我想要一份可照抄的 property-based testing 规范，以便每个应用至少落一条核心 property。
+**User story**: As a skeleton user, I want a property-based testing discipline I can copy verbatim, so every app lands at least one core property.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. THE SYSTEM SHALL 在 spec 模板的 design 中留有「正确性性质」节，并在 tech steering 中给出两应用各自的必备 property 口径。
-2. WHEN 开发者按模板写新 spec，THE SYSTEM SHALL 使其必须回答「输入空间是什么、不变量是什么」两个问题（模板字段不可为空项交付）。
+1. THE SYSTEM SHALL keep a "Correctness Properties" section in the spec template's design, and SHALL state each app's required property in the tech steering.
+2. WHEN a developer writes a new spec from the template, THE SYSTEM SHALL require them to answer two questions — "what is the input space, what are the invariants" (template fields may not be delivered empty).
 
-### 需求 4：文档站（根 README）
+### Requirement 4: Documentation Hub (root README)
 
-**用户故事**：作为第一次打开仓库的评审/开发者，我想要在根 README 就看懂骨架是什么、怎么用、两个应用如何从骨架长出来。
+**User story**: As a judge/developer opening the repo for the first time, I want to understand from the root README what the skeleton is, how to use it, and how the two apps grew out of it.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. THE README SHALL 包含：骨架一句话定义、使用流程（fork → 写 spec → 施工 → hooks/PBT 守门）、两应用简介与入口、生长时间线（骨架与两应用的关键 commit 节点）。
-2. IF 读者只读 README，THEN 其 SHALL 能复述骨架流程（人工验收）。
+1. THE README SHALL contain: the skeleton's one-sentence definition, the usage flow (fork → write spec → build → hooks/PBT gatekeeping), introductions and entry points for both apps, and a growth timeline (key commit milestones for the skeleton and both apps).
+2. IF a reader reads only the README, THEN they SHALL be able to restate the skeleton's process (manual verification).
 
-## 不做清单
+## Not-Doing List
 
-- 不做脚手架生成器 CLI（复制目录即是生成方式）。
-- 不做多应用共享代码库、不做包管理与版本发布流水线。
+- No scaffold-generator CLI (copying the directory is the generation method).
+- No shared code library across apps, no package management or release pipeline.

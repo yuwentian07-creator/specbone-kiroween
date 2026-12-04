@@ -1,12 +1,12 @@
-# Tasks — <spec 名>
+# Tasks — <spec name>
 
-> 状态：草稿 / 已确认（开工前由人工过一遍 requirements 与 design 再改这里）
-> 规则：任务按可独立验收的粒度拆；每条任务写明对应 requirements 的验收标准编号；做完一条勾一条，顺序即施工顺序。
+> Status: draft / confirmed (a human reviews requirements and design before work starts, then updates this line)
+> Rules: split tasks at independently verifiable granularity; each task names the requirements acceptance-criterion numbers it covers; check tasks off one by one as they are done — the order is the build order.
 
-- [ ] 1. <任务一>
-  - 对应：需求 1 / 验收 1.1
-- [ ] 2. <任务二>
-  - 对应：需求 1 / 验收 1.2
-- [ ] 3. PBT 测试落地并跑通
-  - 对应：design「正确性性质」全部条目
-- [ ] 4. 自检：本 spec 的不做清单逐项未越界；应用 `.kiro` 证据齐全
+- [ ] 1. <task one>
+  - Covers: Requirement 1 / Acceptance 1.1
+- [ ] 2. <task two>
+  - Covers: Requirement 1 / Acceptance 1.2
+- [ ] 3. Land the PBT tests and get them passing
+  - Covers: every entry in design's "Correctness Properties"
+- [ ] 4. Self-check: nothing on this spec's not-doing list was crossed; the app's `.kiro` evidence is complete

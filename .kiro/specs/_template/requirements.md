@@ -1,30 +1,30 @@
-# Requirements — <spec 名>
+# Requirements — <spec name>
 
-> 模板用法：复制本目录三件套到新 spec 文件夹，逐项替换。需求用 EARS 句式写（WHEN/IF … THE SYSTEM SHALL …），一条需求一个可驗收的行为，不写实现细节。
+> How to use this template: copy this trio into a new spec folder and replace every placeholder. Write requirements in EARS style (WHEN/IF … THE SYSTEM SHALL …) — one requirement per verifiable behavior, no implementation details.
 
-## 概述
+## Overview
 
-<这个功能解决什么问题、给谁用、一句话边界。>
+<What problem this feature solves, who it is for, the one-sentence boundary.>
 
-## 需求
+## Requirements
 
-### 需求 1：<名称>
+### Requirement 1: <name>
 
-**用户故事**：作为 <角色>，我想要 <能力>，以便 <收益>。
+**User story**: As a <role>, I want <capability>, so that <benefit>.
 
-#### 验收标准
+#### Acceptance Criteria
 
-1. WHEN <触发条件>，THE SYSTEM SHALL <可观察行为>。
-2. IF <异常/边界条件>，THEN THE SYSTEM SHALL <降级或提示行为>。
+1. WHEN <trigger>, THE SYSTEM SHALL <observable behavior>.
+2. IF <exception/edge condition>, THEN THE SYSTEM SHALL <degradation or messaging behavior>.
 
-### 需求 2：<名称>
+### Requirement 2: <name>
 
-（同上格式续写，MVP 之外的需求不许出现在这里。）
+(Continue in the same format. Requirements beyond the MVP must not appear here.)
 
-## 非功能需求
+## Non-Functional Requirements
 
-- 性能/兼容/无障碍等硬指标，写不出数字的不要写。
+- Hard metrics for performance/compatibility/accessibility etc. If you cannot put a number on it, do not write it.
 
-## 不做清单
+## Not-Doing List
 
-- 明确排除的相邻功能（防施工时顺手扩范围）。
+- Adjacent features explicitly excluded (so scope does not quietly grow during the build).
