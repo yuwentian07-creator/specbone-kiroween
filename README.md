@@ -1,6 +1,6 @@
 # SpecBone · 骨架工场
 
-**SpecBone v1.1** — 一副给「AI 施工」用的极简骨架模板：spec → steering → hooks → PBT。
+**SpecBone v1.2** — 一副给「AI 施工」用的极简骨架模板：spec → steering → hooks → PBT。
 
 > Kiroween 2026 · Skeleton Crew 类目作品。骨架本身就是产品：它沉淀一套让 AI 编程
 > 工具按同一规范长出应用的方法，并当场用自己长出两个完全不同的应用自证 versatility。
@@ -11,7 +11,7 @@
 
 - **steering 三件套**（`.kiro/steering/`）：product（边界与纪律）、tech（技术契约）、structure（目录与证据规范）——每条规则都必须可检查，不写空话。
 - **spec 模板**（`.kiro/specs/_template/`）：requirements → design → tasks 三件套，功能先有 spec 才许施工。
-- **hooks 守门**（`.kiro/hooks/`）：spec 一改就跑对应应用的测试；提交前手动触发 `/.kiro` 证据完整性自检。
+- **hooks 守门**（`.kiro/hooks/`）：spec 一改就跑对应应用的测试；提交前手动触发 `/.kiro` 证据完整性自检（IDE 点 hook；CLI 里用手动 steering `.kiro/steering/completeness-check.md`）。
 - **PBT 规范**：每个应用至少一条核心 property 落成可跑的测试（见各应用 spec 的 design）。
 
 ## 怎么用（fork → 长出你的应用）
@@ -26,7 +26,7 @@
 
 | 应用 | 是什么 | 入口 | 它的 spec |
 |---|---|---|---|
-| 回声备忘 EchoMemo | 语音复盘工具：录音 → 转写 → 每日复盘页 | `apps/echo-memo/` | echo-recording / echo-transcription / echo-review |
+| 回声备忘 EchoMemo（已施工） | 语音复盘工具：录音 → 转写 → 每日复盘页。浏览器里录音（5 分钟自动停），录音时并行语音识别，不支持时降级手动补录；睡前一键整理成「今日三件事＋明日一件事」，可编辑、按日翻页。数据只存本地（IndexedDB / localStorage），零后端。 | `apps/echo-memo/index.html` | echo-recording / echo-transcription / echo-review |
 | 像素农场 PixelPatch | 挂机种田小游戏：播种/生长/收获＋离线收益 | `apps/pixel-patch/` | patch-loop / patch-offline / patch-save |
 
 两个应用共用骨架的设计语言（纸感＋墨色），但零代码共享——共享即说明骨架规范有漏。

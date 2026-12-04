@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EchoMemo · 测试</title>
+<style>
+  body { font: 15px/1.6 system-ui, sans-serif; background: #f6f1e7; color: #23211d; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-family: "Noto Serif SC", "Songti SC", serif; }
+  .row { padding: .45rem .9rem; margin: .35rem 0; border-radius: 14px; background: #fffdf7; border: 1px dashed #bdb39e; }
+  .fail { border-style: solid; border-color: #23211d; font-weight: 700; }
+  .skip { opacity: .65; }
+  #sum { font-weight: 700; margin: 1rem 0; }
+  pre { white-space: pre-wrap; margin: .3rem 0 0; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>EchoMemo 测试</h1>
+<p>零依赖。浏览器打开本页即跑；纯逻辑部分也可在 Node 里跑：<code>node tests-node.js</code>。</p>
+<div id="sum">运行中…</div>
+<div id="out"></div>
+<script src="echo-core.js"></script>
+<script id="suite">
+/* 测试套件：同时在浏览器与 Node 运行（Node 经 tests-node.js 抽取本段执行）。 */
+(async function () {
+  const C = globalThis.EchoCore;
+  const results = []; // {name, status: pass|fail|skip, detail}
+
+  /* ---- 微型 PBT 工具：带种子的伪随机，失败时报告种子与反例 ---- */
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const ri = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+  const pick = (r, arr) => arr[ri(r, 0, arr.length - 1)];
+  const ALPHABET = ['今', '天', '开', '会', 'a', 'B', '1', ' ', '\n', '\t', '。', '！', '?', '.', ';', '😀', '𠮷', '明日一件事', '今日三件事', '【', '►', '（', '\u0000'];
+  function genText(r) {
+    const kind = ri(r, 0, 6);
+    if (kind === 0) return '';
+    if (kind === 1) return pick(r, [' ', '\n\n', '   \t ', '。', '。。。', '.', '?!']);
+    if (kind === 2) return '甲'.repeat(ri(r, 5000, 30000)); // 超长，无标点
+    if (kind === 3) return ('这是一句很长的话，'.repeat(ri(r, 100, 2000))) + '。尾巴';
+    let s = '';
+    const n = ri(r, 1, 40);
+    for (let i = 0; i < n; i++) s += pick(r, ALPHABET);
+    return s;
+  }
+  function genEntries(r, n) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      out.push({ text: genText(r), createdAt: ri(r, 0, 2e12), star: r() < 0.3 });
+    }
+    return out;
+  }
+  async function prop(name, runs, fn, seed0) {
+    const seed = seed0 || 20261204;
+    let i = 0;
+    try {
+      for (; i < runs; i++) await fn(rng(seed + i), i);
+      results.push({ name, status: 'pass', detail: runs + ' 次随机' });
+    } catch (e) {
+      results.push({ name, status: 'fail', detail: '种子 ' + (seed + i) + '（第 ' + i + ' 轮）：' + (e && e.message || e) });
+    }
+  }
+  async function test(name, fn) {
+    try { await fn(); results.push({ name, status: 'pass', detail: '' }); }
+    catch (e) { results.push({ name, status: 'fail', detail: String(e && e.message || e) }); }
+  }
+  function skip(name, why) { results.push({ name, status: 'skip', detail: why }); }
+  function ok(cond, msg) { if (!cond) throw new Error(msg || '断言失败'); }
+  const eq = (a, b, msg) => ok(Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b), (msg || '不相等') + '：' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
+
+  /* ================= echo-review：输出结构恒定 ================= */
+
+  // 结构检查（按固定行位置解析，不靠计数关键字，避免条目文本里恰好含「明日一件事」）
+  function assertStructure(review, entriesCount) {
+    ok(Array.isArray(review.items) && review.items.length === 3, '三件事必须恒为 3 行');
+    review.items.forEach((s, k) => ok(typeof s === 'string' && s.length > 0 && !/[\r\n]/.test(s), '第 ' + (k + 1) + ' 行必须是非空单行字符串'));
+    ok(typeof review.tomorrow === 'string', 'tomorrow 必须是字符串');
+    const lines = C.renderReviewText(review).split('\n');
+    ok(lines[0].startsWith('【复盘 '), '标题行');
+    ok(lines[1] === '今日三件事', '「今日三件事」位置固定');
+    for (let k = 0; k < 3; k++) ok(lines[2 + k].startsWith((k + 1) + '. '), '第 ' + (k + 1) + ' 行编号');
+    const hasNote = lines.length === 8;
+    ok(lines.length === 7 || lines.length === 8, '总行数只能是 7 或 8，实际 ' + lines.length);
+    if (hasNote) ok(/^（.*）$/.test(lines[5]), 'note 行格式');
+    ok(lines[lines.length - 2] === '明日一件事', '「明日一件事」位置固定');
+    ok(lines[lines.length - 1].startsWith('► '), '明日内容行');
+    if (entriesCount != null) {
+      ok(hasNote === (review.count < 3), '不足三件时必须有说明行');
+      if (review.count >= 1 && review.count < 3) ok(lines[5] === '（今日只记了 ' + review.count + ' 件）', '「今日只记了 N 件」文案');
+    }
+  }
+
+  await test('review 结构：0 条 → 空复盘（含日期与引导文案）', () => {
+    const r = C.buildReview([], '2026-12-05');
+    assertStructure(r, 0);
+    eq(r.count, 0);
+    ok(r.date === '2026-12-05' && /还没有记录/.test(r.note), '日期与引导文案');
+    eq(r.items, [C.PLACEHOLDER(1), C.PLACEHOLDER(2), C.PLACEHOLDER(3)]);
+  });
+  await test('review 结构：1 条 → 2 行占位 +「今日只记了 1 件」', () => {
+    const r = C.buildReview([{ text: '写完周报。再开会', createdAt: 5 }], 'd');
+    assertStructure(r, 1);
+    eq(r.items[0], '写完周报');
+    eq(r.items[1], C.PLACEHOLDER(2));
+    eq(r.note, '今日只记了 1 件');
+  });
+  await test('review 结构：2 条、3 条边界', () => {
+    const e = (t, c) => ({ text: t, createdAt: c });
+    const r2 = C.buildReview([e('乙', 2), e('甲', 1)], 'd');
+    assertStructure(r2, 2); eq(r2.items, ['甲', '乙', C.PLACEHOLDER(3)]); eq(r2.note, '今日只记了 2 件');
+    const r3 = C.buildReview([e('甲', 1), e('乙', 2), e('丙', 3)], 'd');
+    assertStructure(r3, 3); eq(r3.note, '');
+  });
+  await test('review 结构：大量条目（5000 条）只取时间序前三', () => {
+    const many = [];
+    for (let i = 5000; i >= 1; i--) many.push({ text: '事项' + i + '。后面还有', createdAt: i });
+    const r = C.buildReview(many, 'd');
+    assertStructure(r, 5000);
+    eq(r.items, ['事项1', '事项2', '事项3']);
+    eq(r.count, 5000);
+  });
+  await test('review 结构：空文本/纯空白/纯标点条目被安全处理', () => {
+    const r = C.buildReview([{ text: '' }, { text: '   \n' }, { text: null }, { text: undefined }, { text: 42 }, null, undefined, 'x', { text: '。' }], 'd');
+    assertStructure(r, 1);
+    eq(r.count, 2, '只有 42 与「。」是有效条目');
+  });
+  await test('review 结构：超长文本（20 万字，无标点）被截断且不崩', () => {
+    const r = C.buildReview([{ text: '长'.repeat(200000), createdAt: 1 }], 'd');
+    assertStructure(r, 1);
+    ok(Array.from(r.items[0]).length <= C.ITEM_MAX + 1, '要点行长度受限，实际 ' + Array.from(r.items[0]).length);
+  });
+  await test('review 结构：非数组/非法输入不抛异常', () => {
+    [null, undefined, 5, 'abc', {}, [[]], [{}], [{ createdAt: 'x', text: 'y' }]].forEach((inp) => assertStructure(C.buildReview(inp, undefined)));
+  });
+  await test('review 明日一件事：取最后一条 ★ 的要点；无 ★ 为空', () => {
+    const r = C.buildReview([{ text: '甲', createdAt: 1, star: true }, { text: '乙', createdAt: 2, star: true }, { text: '丙', createdAt: 3 }], 'd');
+    eq(r.tomorrow, '乙');
+    eq(C.buildReview([{ text: '甲', createdAt: 1 }], 'd').tomorrow, '');
+    ok(/待定/.test(C.renderReviewText(C.buildReview([], 'd'))), '无明日时显示占位行');
+  });
+  await prop('review 结构恒定（PBT：任意条目集合、任意文本）', 300, (r) => {
+    const n = pick(r, [0, 1, 2, 3, 4, 10, 60]);
+    const entries = genEntries(r, n);
+    const a = C.buildReview(entries, '2026-12-05');
+    assertStructure(a, n);
+    const b = C.buildReview(entries, '2026-12-05');
+    eq(a, b, '同输入必须同输出（确定性）');
+    // 经 normalize 往返（模拟存取）结构不变
+    assertStructure(C.normalizeReview(JSON.parse(JSON.stringify(a))));
+  });
+  await prop('normalizeReview：损坏/用户编辑后的记录仍收敛到固定结构（PBT）', 200, (r) => {
+    const junk = [null, undefined, 1, 'x', [], {}, { items: 'abc' }, { items: [1, null, { a: 1 }], tomorrow: 5 }, { items: [genText(r), genText(r), genText(r), genText(r)], tomorrow: genText(r), updatedAt: 'x' }];
+    assertStructure(C.normalizeReview(pick(r, junk)));
+  });
+
+  /* ================= echo-review：保存-读取一致性 ================= */
+
+  function memKV(failAfter) {
+    const m = new Map(); let writes = 0;
+    return {
+      getItem: (k) => (m.has(k) ? m.get(k) : null),
+      setItem: (k, v) => {
+        if (failAfter != null && writes >= failAfter) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; }
+        writes++; m.set(k, String(v));
+      },
+      keys: () => Array.from(m.keys()),
+    };
+  }
+  await prop('复盘保存-读取一致（PBT）：编辑后再次打开呈现修改后版本', 200, (r) => {
+    const kv = memKV();
+    let t = 1000;
+    const store = C.createReviewStore(kv, () => ++t);
+    const date = '2026-12-' + String(ri(r, 1, 28)).padStart(2, '0');
+    const base = C.buildReview(genEntries(r, ri(r, 0, 6)), date);
+    const edited = C.normalizeReview({ ...base, items: [genText(r), genText(r), genText(r)], tomorrow: genText(r), editedByUser: true });
+    const saved = store.save(edited);
+    const loaded = store.load(date);
+    eq(loaded.items, edited.items, 'items');
+    eq(loaded.tomorrow, edited.tomorrow, 'tomorrow');
+    eq(loaded.editedByUser, true);
+    eq(loaded.updatedAt, saved.updatedAt);
+    assertStructure(loaded);
+    ok(kv.keys().every((k) => k.startsWith('echomemo:review:')), 'key 必须带 echomemo:review: 前缀');
+    eq(store.load('2099-01-01'), null, '未保存的日期读到 null');
+  });
+  await test('复盘存储：配额写入失败抛出，旧版本保持可读，损坏 JSON 不白屏', () => {
+    const kv = memKV(1);
+    const store = C.createReviewStore(kv, () => 7);
+    store.save({ ...C.buildReview([{ text: '甲', createdAt: 1 }], 'd1') });
+    let threw = null;
+    try { store.save({ ...C.buildReview([{ text: '乙', createdAt: 1 }], 'd1') }); } catch (e) { threw = e; }
+    ok(threw && C.explainStorageError(threw).kind === 'quota', '应抛出可识别的配额错误');
+    eq(store.load('d1').items[0], '甲', '旧版本仍在');
+    kv.setItem = () => {};
+    const bad = { getItem: () => '{坏的json', setItem() {} };
+    eq(C.createReviewStore(bad).load('x'), null);
+  });
+
+  /* ================= echo-recording / echo-transcription：存储层 properties ================= */
+
+  async function bytesOf(blob) { return new Uint8Array(await blob.arrayBuffer()); }
+  function genBlob(r) {
+    const n = ri(r, 0, 4096);
+    const u = new Uint8Array(n);
+    for (let i = 0; i < n; i++) u[i] = ri(r, 0, 255);
+    return { u, blob: new Blob([u], { type: 'audio/webm' }) };
+  }
+
+  async function storageSuites(label, makeBackend) {
+    const mk = async () => {
+      const backend = await makeBackend();
+      let t = Date.UTC(2026, 11, 5, 4, 0, 0);
+      const storage = C.createStorage(backend, { now: () => (t += 1000), urlFor: () => 'blob:test' });
+      return { backend, storage };
+    };
+    const L = '[' + label + '] ';
+
+    await prop(L + '录音保存-读取一致（PBT：0.1s–300s、任意字节）', 60, async (r) => {
+      const { backend, storage } = await mk();
+      const { u, blob } = genBlob(r);
+      const dur = ri(r, 100, 300000);
+      const rec = await storage.saveRecording(blob, { durationMs: dur });
+      ok(rec.id.startsWith('echomemo:'), 'id 必须带 echomemo: 前缀');
+      const back = await storage.getRecording(rec.id);
+      ok(back, '按 id 读回');
+      ok(Math.abs(back.durationMs - dur) <= 1000, '时长误差 ≤ 1s');
+      eq(back.blob.size, u.length, '字节数一致');
+      eq(Array.from(await bytesOf(back.blob)), Array.from(u), '字节内容一致');
+      const day = C.dateKey(rec.createdAt);
+      ok((await storage.listRecordings(day)).some((x) => x.id === rec.id), '当日 list 能查到');
+      eq(await storage.getAudioURL(rec.id), 'blob:test');
+      if (backend.close) await backend.close();
+    });
+
+    await prop(L + '删除完备（PBT）：删后 list 与底层 store 均查不到，且不误伤其他条目', 40, async (r) => {
+      const { backend, storage } = await mk();
+      const ids = [];
+      const n = ri(r, 1, 6);
+      for (let i = 0; i < n; i++) {
+        const rec = await storage.saveRecording(genBlob(r).blob, { durationMs: 1000 });
+        if (r() < 0.7) await storage.saveTranscript(rec.id, { text: genText(r), source: 'speech' });
+        ids.push(rec.id);
+      }
+      const victim = pick(r, ids);
+      eq(await storage.deleteRecording(victim), true);
+      eq(await storage.getRecording(victim), null);
+      eq(await storage.getTranscript(victim), null, '转写联动删除');
+      ok(!(await storage.listRecordings()).some((x) => x.id === victim), 'list 不含');
+      ok(!(await backend.all('recordings')).some((x) => x.id === victim), '底层 recordings 不含');
+      ok(!(await backend.all('transcripts')).some((x) => x.recordingId === victim), '底层 transcripts 不含');
+      eq((await storage.listRecordings()).length, n - 1, '其他条目不受影响');
+      eq(await storage.deleteRecording(victim), false, '重复删除安全');
+      eq(await storage.getAudioURL(victim), null);
+      if (backend.close) await backend.close();
+    });
+
+    await prop(L + '转写关联完整（PBT）：至多一条、最新文本为准、updatedAt 递增、★ 保留', 40, async (r) => {
+      const { backend, storage } = await mk();
+      const rec = await storage.saveRecording(genBlob(r).blob, { durationMs: 2000 });
+      let last = null, lastAt = 0;
+      const times = ri(r, 1, 6);
+      for (let i = 0; i < times; i++) {
+        const text = genText(r);
+        const star = r() < 0.5;
+        const t = await storage.saveTranscript(rec.id, { text, star, source: i === 0 ? 'speech' : 'manual' });
+        ok(t.updatedAt > lastAt, 'updatedAt 必须递增');
+        last = { text, star }; lastAt = t.updatedAt;
+        eq((await backend.all('transcripts')).filter((x) => x.recordingId === rec.id).length, 1, '至多一条文本');
+      }
+      const got = await storage.getTranscript(rec.id);
+      eq(got.text, last.text); eq(got.star, last.star); eq(got.updatedAt, lastAt);
+      const kept = await storage.saveTranscript(rec.id, { text: 'x' });
+      eq(kept.star, last.star, '未传 star 时保留原值');
+      eq((await storage.getRecording(rec.id)).transcriptId, rec.id, 'recording.transcriptId 关联');
+      let threw = false;
+      try { await storage.saveTranscript('echomemo:rec:不存在', { text: 'x' }); } catch (e) { threw = true; }
+      ok(threw, '给不存在的录音存文本必须报错（不产生孤儿）');
+      eq((await backend.all('transcripts')).filter((x) => x.recordingId !== rec.id).length, 0, '无孤儿文本');
+      if (backend.close) await backend.close();
+    });
+
+    await test(L + '联动：录音 → 文本 → 复盘读取最新文本；删除后复盘不再含该条', async () => {
+      const { backend, storage } = await mk();
+      const day = C.dateKey(Date.UTC(2026, 11, 5, 4, 0, 1));
+      const a = await storage.saveRecording(null, { source: 'manual' });
+      const b = await storage.saveRecording(new Blob([new Uint8Array(10)]), { durationMs: 5000, source: 'audio' });
+      await storage.saveTranscript(a.id, { text: '旧文本。', source: 'manual' });
+      await storage.saveTranscript(b.id, { text: '第二条。', source: 'speech', star: true });
+      await storage.saveTranscript(a.id, { text: '改好的文本。更多', source: 'manual' });
+      let review = C.buildReview(await storage.listEntries(day), day);
+      eq(review.items[0], '改好的文本'); eq(review.items[1], '第二条'); eq(review.tomorrow, '第二条');
+      await storage.deleteRecording(b.id);
+      review = C.buildReview(await storage.listEntries(day), day);
+      eq(review.count, 1); eq(review.tomorrow, '');
+      eq(await storage.getAudioURL(a.id), null, '文字备忘无音频');
+      if (backend.close) await backend.close();
+    });
+  }
+
+  await storageSuites('内存后端', async () => C.memoryBackend());
+
+  if (typeof indexedDB !== 'undefined' && typeof document !== 'undefined') {
+    const dbs = [];
+    await storageSuites('IndexedDB', async () => {
+      const name = 'echomemo-test-' + Math.random().toString(36).slice(2);
+      dbs.push(name);
+      return C.idbBackend(indexedDB, name);
+    });
+    dbs.forEach((n) => { try { indexedDB.deleteDatabase(n); } catch (e) { /* 清理失败不影响结果 */ } });
+  } else {
+    skip('[IndexedDB] 存储层 property（保存-读取/删除完备/关联完整）', '当前环境（Node）没有 indexedDB，未运行；请在浏览器打开 tests.html 运行');
+  }
+
+  /* ================= echo-recording：状态机 ================= */
+
+  await test('状态机：待机→录音中→已保存；5 分钟自动停；非法事件保持原状', () => {
+    eq(C.recorderNext('idle', 'start').state, 'recording');
+    eq(C.recorderNext('recording', 'stop').state, 'saved');
+    eq(C.recorderNext('saved', 'start').state, 'recording');
+    eq(C.recorderNext('recording', 'tick', C.MAX_RECORD_MS - 1).state, 'recording');
+    const a = C.recorderNext('recording', 'tick', C.MAX_RECORD_MS);
+    eq(a.state, 'saved'); eq(a.reason, 'limit');
+    eq(C.recorderNext('idle', 'stop').state, 'idle');
+    eq(C.recorderNext('idle', 'tick', 1e9).state, 'idle', '非录音中不会自动停');
+    eq(C.recorderNext('recording', 'fail').state, 'idle');
+    eq(C.MAX_RECORD_MS, 300000);
+  });
+  await prop('状态机（PBT）：任意事件序列状态恒合法，且只有 start 能进入录音中', 200, (r) => {
+    let s = 'idle';
+    for (let i = 0; i < 50; i++) {
+      const ev = pick(r, ['start', 'stop', 'tick', 'reset', 'fail', 'bogus']);
+      const next = C.recorderNext(s, ev, ri(r, 0, 400000)).state;
+      ok(['idle', 'recording', 'saved'].includes(next), '非法状态 ' + next);
+      if (next === 'recording' && s !== 'recording') ok(ev === 'start', '只有 start 进入录音中');
+      s = next;
+    }
+  });
+
+  /* ================= 其他 ================= */
+
+  await test('firstSentence / explainStorageError / dateKey', () => {
+    eq(C.firstSentence('  今天开会！下午再说'), '今天开会');
+    eq(C.firstSentence('v1.2 发布'), 'v1.2 发布', '小数点不切句');
+    eq(C.firstSentence(null), '');
+    eq(C.explainStorageError({ name: 'QuotaExceededError' }).kind, 'quota');
+    ok(C.explainStorageError(new Error('x')).message.length > 10, '其他错误也有文案');
+    eq(C.dateKey(NaN), '1970-01-01');
+  });
+  skip('UI：录音按钮/权限拒绝降级/回放/删除二次确认/转写 interim', '依赖真实麦克风、SpeechRecognition 与 DOM，Node 无法运行；需在浏览器手动演示（见 apps/echo-memo/README.md 演示清单）');
+
+  /* ---- 输出 ---- */
+  const pass = results.filter((x) => x.status === 'pass').length;
+  const fail = results.filter((x) => x.status === 'fail').length;
+  const skipped = results.filter((x) => x.status === 'skip').length;
+  const summary = '通过 ' + pass + ' / 失败 ' + fail + ' / 跳过 ' + skipped + '（共 ' + results.length + ' 项）';
+  globalThis.__echoTestResults = { pass, fail, skipped, results, summary };
+  if (typeof document !== 'undefined') {
+    document.getElementById('sum').textContent = summary;
+    const out = document.getElementById('out');
+    results.forEach((x) => {
+      const d = document.createElement('div');
+      d.className = 'row ' + (x.status === 'fail' ? 'fail' : x.status === 'skip' ? 'skip' : '');
+      d.textContent = (x.status === 'pass' ? '✓ ' : x.status === 'fail' ? '✗ ' : '○ ') + x.name + (x.detail ? ' — ' + x.detail : '');
+      out.appendChild(d);
+    });
+    document.title = (fail ? 'FAIL ' : 'PASS ') + document.title;
+  } else {
+    results.forEach((x) => console.log((x.status === 'pass' ? '✓ ' : x.status === 'fail' ? '✗ ' : '○ ') + x.name + (x.detail ? ' — ' + x.detail : '')));
+    console.log('\n' + summary);
+    process.exitCode = fail ? 1 : 0;
+  }
+})();
+</script>
+</body>
+</html>
